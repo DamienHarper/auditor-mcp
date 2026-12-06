@@ -1,0 +1,51 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project overview
+
+`auditor-mcp` (namespace `DH\Auditor\Mcp`) is the read-only MCP server of the [`damienharper/auditor`](https://github.com/DamienHarper/auditor) audit-log library, built on the official MCP PHP SDK (`mcp/sdk`, 0.x, experimental). It reads through the core read contract `DH\Auditor\Reader\AuditReaderInterface` only: no provider code here. Default branch `main` (PHP ≥ 8.4, PHPUnit 13).
+
+## auditor family
+
+| Package | Repository | Default branch | Role |
+|---|---|---|---|
+| `damienharper/auditor` | `DamienHarper/auditor` | `master` | Core: contracts (`AuditReaderInterface`), models, events |
+| `damienharper/auditor-doctrine-provider` | `DamienHarper/auditor-doctrine-provider` | `main` | Doctrine ORM provider: its `Reader` implements the read contract |
+| `damienharper/auditor-bundle` | `DamienHarper/auditor-bundle` | `master` | Symfony bundle: `audit:mcp` command, HTTP endpoint, phrases |
+| `damienharper/auditor-mcp` | `DamienHarper/auditor-mcp` | `main` | This package |
+
+Dependency order: core → provider → mcp → bundle. This package requires the core at `@dev` while the read contract is unreleased.
+
+## Commands
+
+```bash
+composer test            # PHPUnit (no database: tests use an in-memory reader)
+composer agent-test      # silent variant
+composer agent-qa        # rector + php-cs-fixer + phpstan (level max)
+vendor/bin/phpunit --filter=AuditToolsTest
+```
+
+php-cs-fixer, phpstan and rector live in their own Composer projects under `tools/`: use the `composer` scripts, never `vendor/bin/` for them. php-cs-fixer turns `assertEquals()` into `assertSame()`: write expectations in the actual key order.
+
+## Architecture
+
+| Class | Path | Purpose |
+|---|---|---|
+| `AuditorMcpServer` | `src/AuditorMcpServer.php` | `builder()` / `create()` / `register()`: server info, instructions, tools registered from the `#[McpTool]` attributes |
+| `AuditTools` | `src/Tool/AuditTools.php` | The six tools (`TOOLS` maps names to methods); entity names resolved from the readable entities (FQCN or unique short name); reader errors become `ToolCallException` |
+| `Options` | `src/Options.php` | Limits and privacy (`exposeIp`, `exposeUsername`, `exposeExtraData`, `redactedFields`, `maxValueLength`); `fromArray()` with snake_case keys |
+| `EntryRedactor` | `src/Output/EntryRedactor.php` | Rebuilds each `Entry` with the privacy options applied, before anything reads it |
+| `EntryNormalizer` | `src/Output/EntryNormalizer.php` | Entry → structured content |
+| `HistoryDescriberInterface` / `PlainHistoryDescriber` | `src/Output/` | One line of text per action (`HistoryItem`); the bundle provides a translated one |
+
+- Every tool returns a `CallToolResult` with one `TextContent` and a `structuredContent` object (never a bare list: older protocol revisions reject it).
+- Tools are read-only (`ToolAnnotations` `readOnlyHint: true`). Never add a tool that writes.
+- Over HTTP the server runs without session (`setSession()` not called): each request can be served by a new server.
+- Access control is the reader's (role checker, read scope): the host sets the identity. A denied entity is reported as unknown.
+
+## Testing conventions
+
+- Every test class: `/** @internal */`, `#[Small]`, `final class …Test extends TestCase`.
+- `tests/Fixtures/InMemoryReader` implements the read contract over a list of entries (same paging rules as a provider); `tests/Fixtures/Entries::blog()` is the shared history.
+- `AuditorMcpServerTest` (stdio) and `HttpTransportTest` (Streamable HTTP) drive the server as a client does.
