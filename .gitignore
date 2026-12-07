@@ -1,0 +1,11 @@
+.idea/
+vendor/
+tools/*/vendor/
+tests/coverage/
+.DS_Store
+.php-cs-fixer.cache
+.phpunit.result.cache
+.phpunit.cache/
+composer.lock
+symfony.lock
+.claude/worktrees/
