@@ -260,7 +260,9 @@ final readonly class AuditTools
                 continue;
             }
 
-            foreach ($this->normalizer->normalize($entry)['changes'] ?? [] as $field => $change) {
+            $changes = $this->normalizer->normalize($entry)['changes'] ?? [];
+            \assert(\is_array($changes));
+            foreach ($changes as $field => $change) {
                 \assert(\is_array($change));
                 $new = \array_key_exists('deep_diff', $change) ? ['deep_diff' => $change['deep_diff']] : ($change['new'] ?? null);
                 $fields[$field] ??= ['old' => \array_key_exists('deep_diff', $change) ? null : ($change['old'] ?? null), 'new' => null, 'changes' => 0];

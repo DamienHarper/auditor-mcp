@@ -43,6 +43,8 @@ final readonly class EntryRedactor
 
     /**
      * Truncates the strings of a value longer than the max length, recursively.
+     *
+     * @return ($value is array ? array<array-key, mixed> : mixed)
      */
     public function truncate(mixed $value): mixed
     {
