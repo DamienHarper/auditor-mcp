@@ -48,7 +48,7 @@ final class HttpTransportTest extends TestCase
         ], json_encode($message, JSON_THROW_ON_ERROR));
 
         $response = AuditorMcpServer::create(new AuditTools(new InMemoryReader(Entries::blog())))->run(new StreamableHttpTransport($request, $factory, $factory));
-        \assert($response instanceof ResponseInterface);
+        $this->assertInstanceOf(ResponseInterface::class, $response);
 
         return $response;
     }

@@ -15,7 +15,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `damienharper/auditor-bundle` | `DamienHarper/auditor-bundle` | `master` | Symfony bundle: `audit:mcp` command, HTTP endpoint, phrases |
 | `damienharper/auditor-mcp` | `DamienHarper/auditor-mcp` | `main` | This package |
 
-Dependency order: core → provider → mcp → bundle. This package requires the core at `@dev` while the read contract is unreleased.
+Dependency order: core → provider → mcp → bundle. This package requires the core `^5.1` (the first release with the read contract).
 
 ## Commands
 

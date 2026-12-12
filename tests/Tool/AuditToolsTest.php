@@ -201,8 +201,8 @@ final class AuditToolsTest extends TestCase
         try {
             $this->tools()->searchEntries(since: '2026-12-02', until: '2026-12-01');
             $this->fail('An exception was expected.');
-        } catch (ToolCallException $exception) {
-            $this->assertStringContainsString('"since" date must be before', $exception->getMessage());
+        } catch (ToolCallException $toolCallException) {
+            $this->assertStringContainsString('"since" date must be before', $toolCallException->getMessage());
         }
 
         $this->expectException(ToolCallException::class);

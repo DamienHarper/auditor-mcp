@@ -28,7 +28,7 @@ final class InMemoryReader implements AuditReaderInterface
      * @param list<Entry>  $entries
      * @param list<string> $denied  entities the current user cannot read
      */
-    public function __construct(private array $entries, private array $denied = [])
+    public function __construct(private array $entries, private readonly array $denied = [])
     {
         usort($this->entries, static fn (Entry $a, Entry $b): int => strcmp($b->getSortKey(), $a->getSortKey()));
     }
@@ -85,7 +85,7 @@ final class InMemoryReader implements AuditReaderInterface
             && ([] === $criteria->blameIds || \in_array((string) $entry->userId, array_map(strval(...), $criteria->blameIds), true))
             && ([] === $criteria->changedFields || [] !== array_intersect(array_keys($diffs), $criteria->changedFields))
             && (null === $criteria->transactionId || $entry->transactionId === $criteria->transactionId)
-            && (null === $criteria->since || $entry->createdAt >= $criteria->since)
-            && (null === $criteria->until || $entry->createdAt < $criteria->until);
+            && (!$criteria->since instanceof \DateTimeImmutable || $entry->createdAt >= $criteria->since)
+            && (!$criteria->until instanceof \DateTimeImmutable || $entry->createdAt < $criteria->until);
     }
 }

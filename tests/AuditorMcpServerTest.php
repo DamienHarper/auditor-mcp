@@ -45,7 +45,7 @@ final class AuditorMcpServerTest extends TestCase
         $responses = $this->exchange([]);
 
         $this->assertSame(AuditorMcpServer::NAME, $responses[1]['result']['serverInfo']['name']);
-        $this->assertStringContainsString('list_audited_entities', $responses[1]['result']['instructions']);
+        $this->assertStringContainsString('list_audited_entities', (string) $responses[1]['result']['instructions']);
     }
 
     public function testCallATool(): void
@@ -59,11 +59,11 @@ final class AuditorMcpServerTest extends TestCase
         $this->assertFalse($result['isError'] ?? false);
         $this->assertSame('T3', $result['structuredContent']['entries'][0]['transaction_id']);
         $this->assertTrue($result['structuredContent']['has_more']);
-        $this->assertStringContainsString('bob (impersonated by admin)', $result['content'][0]['text']);
+        $this->assertStringContainsString('bob (impersonated by admin)', (string) $result['content'][0]['text']);
 
         $error = $responses[3]['result'];
         $this->assertTrue($error['isError']);
-        $this->assertStringContainsString('"Comment" is not an audited entity you can read', $error['content'][0]['text']);
+        $this->assertStringContainsString('"Comment" is not an audited entity you can read', (string) $error['content'][0]['text']);
     }
 
     /**

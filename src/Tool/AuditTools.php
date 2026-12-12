@@ -104,10 +104,10 @@ final readonly class AuditTools
         return $this->page(fn (): EntryCriteria => new EntryCriteria(
             entities: [$this->resolveEntity($entity)],
             objectId: $id,
-            types: self::strings($types),
-            changedFields: self::strings($fields),
-            since: self::date($since, 'since'),
-            until: self::date($until, 'until'),
+            types: $this->strings($types),
+            changedFields: $this->strings($fields),
+            since: $this->date($since, 'since'),
+            until: $this->date($until, 'until'),
         ), $limit, $cursor);
     }
 
@@ -140,13 +140,13 @@ final readonly class AuditTools
         ?string $cursor = null,
     ): CallToolResult {
         return $this->page(fn (): EntryCriteria => new EntryCriteria(
-            entities: null === $entities || [] === $entities ? null : array_map($this->resolveEntity(...), self::strings($entities)),
+            entities: null === $entities || [] === $entities ? null : array_map($this->resolveEntity(...), $this->strings($entities)),
             rootClass: $this->resolveEntity($rootEntity),
             rootId: $rootId,
-            rootPaths: self::strings($paths),
-            types: self::strings($types),
-            since: self::date($since, 'since'),
-            until: self::date($until, 'until'),
+            rootPaths: $this->strings($paths),
+            types: $this->strings($types),
+            since: $this->date($since, 'since'),
+            until: $this->date($until, 'until'),
         ), $limit, $cursor);
     }
 
@@ -194,12 +194,12 @@ final readonly class AuditTools
         ?string $cursor = null,
     ): CallToolResult {
         return $this->page(fn (): EntryCriteria => new EntryCriteria(
-            entities: null === $entities || [] === $entities ? null : array_map($this->resolveEntity(...), self::strings($entities)),
-            types: self::strings($types),
-            blameIds: self::strings($userIds),
-            changedFields: self::strings($fields),
-            since: self::date($since, 'since'),
-            until: self::date($until, 'until'),
+            entities: null === $entities || [] === $entities ? null : array_map($this->resolveEntity(...), $this->strings($entities)),
+            types: $this->strings($types),
+            blameIds: $this->strings($userIds),
+            changedFields: $this->strings($fields),
+            since: $this->date($since, 'since'),
+            until: $this->date($until, 'until'),
         ), $limit, $cursor);
     }
 
@@ -223,8 +223,8 @@ final readonly class AuditTools
             $criteria = new EntryCriteria(
                 entities: [$this->resolveEntity($entity)],
                 objectId: $id,
-                since: self::date($since, 'since'),
-                until: self::date($until, 'until'),
+                since: $this->date($since, 'since'),
+                until: $this->date($until, 'until'),
             );
 
             $entries = [];
@@ -301,7 +301,7 @@ final readonly class AuditTools
         }
 
         foreach ($fields as $field => $change) {
-            $lines[] = \sprintf('- %s: %s → %s (%d change%s)', $field, self::json($change['old']), self::json($change['new']), $change['changes'], 1 === $change['changes'] ? '' : 's');
+            $lines[] = \sprintf('- %s: %s → %s (%d change%s)', $field, $this->json($change['old']), $this->json($change['new']), $change['changes'], 1 === $change['changes'] ? '' : 's');
         }
 
         if (0 < $associations) {
@@ -389,7 +389,7 @@ final readonly class AuditTools
         return new CallToolResult([new TextContent($text)], structuredContent: $structured);
     }
 
-    private static function date(?string $date, string $name): ?\DateTimeImmutable
+    private function date(?string $date, string $name): ?\DateTimeImmutable
     {
         if (null === $date || '' === mb_trim($date)) {
             return null;
@@ -407,7 +407,7 @@ final readonly class AuditTools
      *
      * @return list<string>
      */
-    private static function strings(?array $values): array
+    private function strings(?array $values): array
     {
         $strings = [];
         foreach ($values ?? [] as $value) {
@@ -428,7 +428,7 @@ final readonly class AuditTools
         return false === $position ? $class : mb_substr($class, $position + 1);
     }
 
-    private static function json(mixed $value): string
+    private function json(mixed $value): string
     {
         return (string) json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
