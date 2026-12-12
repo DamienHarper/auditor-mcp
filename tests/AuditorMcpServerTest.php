@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace DH\Auditor\Mcp\Tests;
 
 use DH\Auditor\Mcp\AuditorMcpServer;
+use DH\Auditor\Mcp\Options;
 use DH\Auditor\Mcp\Tests\Fixtures\Entries;
 use DH\Auditor\Mcp\Tests\Fixtures\InMemoryReader;
 use DH\Auditor\Mcp\Tool\AuditTools;
+use DH\Auditor\Reader\AuditReaderInterface;
+use DH\Auditor\Reader\EntryCriteria;
+use DH\Auditor\Reader\EntryPage;
 use Mcp\Server\Transport\StdioTransport;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
@@ -38,6 +42,50 @@ final class AuditorMcpServerTest extends TestCase
         $this->assertSame(['entity', 'id'], $history['inputSchema']['required']);
         $this->assertSame('identifier of the object', $history['inputSchema']['properties']['id']['description']);
         $this->assertSame(['insert', 'update', 'remove', 'associate', 'dissociate'], $history['inputSchema']['properties']['types']['items']['enum']);
+
+        $search = $tools[4];
+        $this->assertSame('search_entries', $search['name']);
+        $this->assertSame(['http', 'console', 'messenger', 'system'], $search['inputSchema']['properties']['origins']['items']['enum']);
+        $this->assertSame(['field', 'value'], $search['inputSchema']['properties']['values']['items']['required']);
+        $this->assertSame(['object', 'null'], $search['inputSchema']['properties']['extraData']['type']);
+    }
+
+    public function testCountNeedsStatistics(): void
+    {
+        $reader = new InMemoryReader(Entries::blog());
+        $plain = new readonly class($reader) implements AuditReaderInterface {
+            public function __construct(private InMemoryReader $reader) {}
+
+            public function getReadableEntities(): array
+            {
+                return $this->reader->getReadableEntities();
+            }
+
+            public function find(EntryCriteria $criteria, int $limit = self::PAGE_SIZE, ?string $after = null): EntryPage
+            {
+                return $this->reader->find($criteria, $limit, $after);
+            }
+        };
+
+        $responses = $this->exchange([['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list']], new AuditTools($plain));
+
+        $this->assertNotContains('count_entries', array_column($responses[2]['result']['tools'], 'name'));
+        $this->assertCount(\count(AuditTools::TOOLS) - 1, $responses[2]['result']['tools']);
+    }
+
+    public function testCallWithValuesAndExtraData(): void
+    {
+        $responses = $this->exchange([
+            ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => 'search_entries', 'arguments' => ['values' => [['field' => 'title', 'value' => 'Hello world', 'side' => 'old']]]]],
+            ['jsonrpc' => '2.0', 'id' => 3, 'method' => 'tools/call', 'params' => ['name' => 'search_entries', 'arguments' => ['extraData' => ['route' => 'post_new']]]],
+            ['jsonrpc' => '2.0', 'id' => 4, 'method' => 'tools/call', 'params' => ['name' => 'count_entries', 'arguments' => ['entities' => ['Post'], 'byDay' => true]]],
+        ], new AuditTools(new InMemoryReader(Entries::blog()), new Options(exposeExtraData: true)));
+
+        $this->assertSame(['T3'], array_column($responses[2]['result']['structuredContent']['entries'], 'transaction_id'));
+        $this->assertSame(['T1'], array_column($responses[3]['result']['structuredContent']['entries'], 'transaction_id'));
+        $count = $responses[4]['result']['structuredContent'];
+        $this->assertSame(4, $count['entries']);
+        $this->assertSame(['2026-12-01' => 1, '2026-12-02' => 1, '2026-12-03' => 1], $count['by_day']);
     }
 
     public function testInstructions(): void
@@ -73,7 +121,7 @@ final class AuditorMcpServerTest extends TestCase
      *
      * @return array<int, array<string, mixed>>
      */
-    private function exchange(array $messages): array
+    private function exchange(array $messages, ?AuditTools $tools = null): array
     {
         $input = fopen('php://memory', 'w+');
         $file = tempnam(sys_get_temp_dir(), 'auditor-mcp');
@@ -92,7 +140,7 @@ final class AuditorMcpServerTest extends TestCase
 
         rewind($input);
 
-        AuditorMcpServer::create(new AuditTools(new InMemoryReader(Entries::blog())))->run(new StdioTransport($input, $output));
+        AuditorMcpServer::create($tools ?? new AuditTools(new InMemoryReader(Entries::blog())))->run(new StdioTransport($input, $output));
 
         $written = (string) file_get_contents($file);
         unlink($file);

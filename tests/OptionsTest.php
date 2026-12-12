@@ -49,9 +49,9 @@ final class OptionsTest extends TestCase
 
     public function testFromArray(): void
     {
-        $options = Options::fromArray(['default_limit' => 5, 'max_limit' => 10, 'max_diff_entries' => 50, 'max_value_length' => 0, 'expose_ip' => true, 'expose_username' => false, 'expose_extra_data' => true, 'redacted_fields' => ['email']]);
+        $options = Options::fromArray(['default_limit' => 5, 'max_limit' => 10, 'max_diff_entries' => 50, 'max_value_length' => 0, 'expose_ip' => true, 'expose_username' => false, 'expose_extra_data' => true, 'redacted_fields' => ['email'], 'value_search' => false]);
 
-        $this->assertSame(get_object_vars(new Options(5, 10, 50, 0, true, false, true, ['email'])), get_object_vars($options));
+        $this->assertSame(get_object_vars(new Options(5, 10, 50, 0, true, false, true, ['email'], false)), get_object_vars($options));
         $this->assertSame(get_object_vars(new Options()), get_object_vars(Options::fromArray([])));
     }
 
@@ -81,6 +81,8 @@ final class OptionsTest extends TestCase
         yield 'not an int' => [['max_limit' => '10'], '"max_limit" option must be an integer'];
 
         yield 'not a bool' => [['expose_ip' => 1], '"expose_ip" option must be a boolean'];
+
+        yield 'value search not a bool' => [['value_search' => 'no'], '"value_search" option must be a boolean'];
 
         yield 'fields not a list' => [['redacted_fields' => 'email'], 'list of strings'];
 

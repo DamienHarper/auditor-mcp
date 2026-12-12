@@ -36,6 +36,7 @@ final class EntryNormalizerTest extends TestCase
                 'ip' => '10.0.0.2',
                 'impersonator' => ['id' => '9', 'username' => 'admin', 'fqdn' => 'App\Entity\User'],
             ],
+            'origin' => 'http',
             'changes' => ['title' => ['old' => 'Hello', 'new' => 'Hello world']],
         ], $data);
     }
@@ -69,6 +70,7 @@ final class EntryNormalizerTest extends TestCase
         $data = new EntryNormalizer()->normalize($entry);
 
         $this->assertNull($data['user']);
+        $this->assertSame('system', $data['origin']);
         $this->assertNull($data['created_at']);
         $this->assertTrue($data['snapshot']);
         $this->assertSame('post', $data['root_path']);

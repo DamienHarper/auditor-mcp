@@ -27,7 +27,8 @@ final readonly class Options
      * @param bool         $exposeUsername  whether user names (and the name of an impersonator) are returned, or only ids
      * @param bool         $exposeExtraData whether the extra data of the entries is returned
      * @param list<string> $redactedFields  fields whose values are replaced with "[redacted]": a field name for every
-     *                                      entity ("email"), or "FQCN::field" for one entity
+     *                                      entity ("email"), or "FQCN::field" for one entity; they cannot be searched by value
+     * @param bool         $valueSearch     whether the tools can search the entries by the values of their fields
      */
     public function __construct(
         public int $defaultLimit = 20,
@@ -38,6 +39,7 @@ final readonly class Options
         public bool $exposeUsername = true,
         public bool $exposeExtraData = false,
         public array $redactedFields = [],
+        public bool $valueSearch = true,
     ) {
         if ($defaultLimit < 1 || $maxLimit < $defaultLimit) {
             throw new \InvalidArgumentException('The default limit must be at least 1 and at most the max limit.');
@@ -54,13 +56,14 @@ final readonly class Options
 
     /**
      * Builds the options from an array with snake_case keys (default_limit, max_limit, max_diff_entries,
-     * max_value_length, expose_ip, expose_username, expose_extra_data, redacted_fields), as a configuration file holds.
+     * max_value_length, expose_ip, expose_username, expose_extra_data, redacted_fields, value_search), as a
+     * configuration file holds.
      *
      * @param array<string, mixed> $options
      */
     public static function fromArray(array $options): self
     {
-        $known = ['default_limit', 'max_limit', 'max_diff_entries', 'max_value_length', 'expose_ip', 'expose_username', 'expose_extra_data', 'redacted_fields'];
+        $known = ['default_limit', 'max_limit', 'max_diff_entries', 'max_value_length', 'expose_ip', 'expose_username', 'expose_extra_data', 'redacted_fields', 'value_search'];
         $unknown = array_diff(array_keys($options), $known);
         if ([] !== $unknown) {
             throw new \InvalidArgumentException(\sprintf('Unknown options: %s.', implode(', ', $unknown)));
@@ -82,6 +85,7 @@ final readonly class Options
             exposeUsername: self::bool($options, 'expose_username', $defaults->exposeUsername),
             exposeExtraData: self::bool($options, 'expose_extra_data', $defaults->exposeExtraData),
             redactedFields: $redacted,
+            valueSearch: self::bool($options, 'value_search', $defaults->valueSearch),
         );
     }
 

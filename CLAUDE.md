@@ -15,7 +15,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `damienharper/auditor-bundle` | `DamienHarper/auditor-bundle` | `master` | Symfony bundle: `audit:mcp` command, HTTP endpoint, phrases |
 | `damienharper/auditor-mcp` | `DamienHarper/auditor-mcp` | `main` | This package |
 
-Dependency order: core → provider → mcp → bundle. This package requires the core `^5.1` (the first release with the read contract).
+Dependency order: core → provider → mcp → bundle. This package requires the core `^5.2` (`^5.2@dev` until 5.2 is tagged: the read contract, its blame, value and extra data criteria, and the optional `AuditStatisticsInterface`).
 
 ## Commands
 
@@ -33,8 +33,8 @@ php-cs-fixer, phpstan and rector live in their own Composer projects under `tool
 | Class | Path | Purpose |
 |---|---|---|
 | `AuditorMcpServer` | `src/AuditorMcpServer.php` | `builder()` / `create()` / `register()`: server info, instructions, tools registered from the `#[McpTool]` attributes |
-| `AuditTools` | `src/Tool/AuditTools.php` | The six tools (`TOOLS` maps names to methods); entity names resolved from the readable entities (FQCN or unique short name); reader errors become `ToolCallException` |
-| `Options` | `src/Options.php` | Limits and privacy (`exposeIp`, `exposeUsername`, `exposeExtraData`, `redactedFields`, `maxValueLength`); `fromArray()` with snake_case keys |
+| `AuditTools` | `src/Tool/AuditTools.php` | The seven tools (`TOOLS` maps names to methods; `available()` leaves `count_entries` out when the reader does not implement `AuditStatisticsInterface`); entity names resolved from the readable entities (FQCN or unique short name); reader errors become `ToolCallException`; the `values` filter is refused on redacted fields and with `valueSearch` off, `extraData` without `exposeExtraData` |
+| `Options` | `src/Options.php` | Limits and privacy (`exposeIp`, `exposeUsername`, `exposeExtraData`, `redactedFields`, `maxValueLength`, `valueSearch`); `fromArray()` with snake_case keys |
 | `EntryRedactor` | `src/Output/EntryRedactor.php` | Rebuilds each `Entry` with the privacy options applied, before anything reads it |
 | `EntryNormalizer` | `src/Output/EntryNormalizer.php` | Entry → structured content |
 | `HistoryDescriberInterface` / `PlainHistoryDescriber` | `src/Output/` | One line of text per action (`HistoryItem`); the bundle provides a translated one |
@@ -47,5 +47,5 @@ php-cs-fixer, phpstan and rector live in their own Composer projects under `tool
 ## Testing conventions
 
 - Every test class: `/** @internal */`, `#[Small]`, `final class …Test extends TestCase`.
-- `tests/Fixtures/InMemoryReader` implements the read contract over a list of entries (same paging rules as a provider); `tests/Fixtures/Entries::blog()` is the shared history.
+- `tests/Fixtures/InMemoryReader` implements the read contract and `AuditStatisticsInterface` over a list of entries (same paging and counting rules as a provider, every criterion); `tests/Fixtures/Entries::blog()` is the shared history.
 - `AuditorMcpServerTest` (stdio) and `HttpTransportTest` (Streamable HTTP) drive the server as a client does.

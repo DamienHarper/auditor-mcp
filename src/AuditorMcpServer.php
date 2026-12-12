@@ -33,7 +33,8 @@ final class AuditorMcpServer
         Read-only access to the audit log of the application: who created, changed or deleted what, and when.
         Start with list_audited_entities. Use get_entity_history for one object, get_root_history for an object and the
         objects attached to it, get_transaction for everything a single action did, search_entries for what a user did
-        or what happened during a period, and diff_between for the net changes of an object over a period.
+        or what happened during a period (by user, origin, impersonation, field value…), diff_between for the net changes
+        of an object over a period or between two of its actions, and count_entries for volumes and activity by day.
         Results are paginated: pass next_cursor as "cursor" to read older entries. Dates are ISO 8601.
         Some values may be "[redacted]" or truncated on purpose.
         TEXT;
@@ -59,7 +60,7 @@ final class AuditorMcpServer
      */
     public static function register(Builder $builder, AuditTools $tools): Builder
     {
-        foreach (AuditTools::TOOLS as $method) {
+        foreach ($tools->available() as $method) {
             $attributes = new \ReflectionMethod($tools, $method)->getAttributes(McpTool::class);
             \assert([] !== $attributes);
             $tool = $attributes[0]->newInstance();

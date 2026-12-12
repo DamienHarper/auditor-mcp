@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DH\Auditor\Mcp\Output;
 
+use DH\Auditor\History\BlameOrigin;
 use DH\Auditor\Mcp\Tests\Output\EntryNormalizerTest;
 use DH\Auditor\Model\Entry;
 
@@ -29,6 +30,8 @@ final readonly class EntryNormalizer
             'created_at' => $entry->createdAt?->format(\DateTimeInterface::ATOM),
             'transaction_id' => $entry->transactionId,
             'user' => $this->user($entry),
+            // http (web request), console (command), messenger (worker) or system
+            'origin' => BlameOrigin::fromEntry($entry)->value,
         ];
 
         if ($entry->isSnapshot()) {

@@ -26,7 +26,7 @@
   ],
   "require": {
     "php": ">=8.4",
-    "damienharper/auditor": "^5.1",
+    "damienharper/auditor": "^5.2@dev",
     "mcp/sdk": "^0.10"
   },
   "require-dev": {
@@ -36,7 +36,8 @@
   },
   "suggest": {
     "damienharper/auditor-bundle": "Exposes the server in a Symfony application (audit:mcp command and HTTP endpoint).",
-    "damienharper/auditor-doctrine-provider": "Implements the read contract the server reads through."
+    "damienharper/auditor-doctrine-provider": "Implements the read contract the server reads through (Doctrine ORM).",
+    "damienharper/auditor-eloquent-provider": "Implements the read contract the server reads through (Eloquent)."
   },
   "autoload": {
     "psr-4": {
