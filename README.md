@@ -7,8 +7,8 @@ answer questions such as *"who changed the status of order 123, and when?"*, *"w
 
 - **Read-only**: the tools only read the audit log. There is no write tool, no command.
 - **Framework agnostic**: built on the core read contract (`DH\Auditor\Reader\AuditReaderInterface`), implemented by
-  the provider readers (Doctrine: `auditor-doctrine-provider` ≥ 2.1, Eloquent: `auditor-eloquent-provider` ≥ 1.0; the
-  blame, value and extra data filters and `count_entries` need auditor ≥ 5.2).
+  the provider readers (Doctrine: `auditor-doctrine-provider` ≥ 2.2, Eloquent: `auditor-eloquent-provider` ≥ 1.2:
+  older readers would ignore the blame, value and extra data filters, so Composer refuses them).
 - **Private by default**: IP addresses and extra data are left out, values can be redacted per field, long values
   are truncated, pages are bounded. The access rules of the reader apply.
 - Built on the official [MCP PHP SDK](https://github.com/modelcontextprotocol/php-sdk) (`mcp/sdk`), stdio and

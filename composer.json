@@ -34,6 +34,10 @@
     "phpunit/phpunit": "^13.4",
     "symfony/var-dumper": "^8.1"
   },
+  "conflict": {
+    "damienharper/auditor-doctrine-provider": "<2.2",
+    "damienharper/auditor-eloquent-provider": "<1.2"
+  },
   "suggest": {
     "damienharper/auditor-bundle": "Exposes the server in a Symfony application (audit:mcp command and HTTP endpoint).",
     "damienharper/auditor-doctrine-provider": "Implements the read contract the server reads through (Doctrine ORM).",
