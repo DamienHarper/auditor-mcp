@@ -1,0 +1,13 @@
+parameters:
+    level: max
+    inferPrivatePropertyTypeFromConstructor: true
+    treatPhpDocTypesAsCertain: false
+
+    type_coverage:
+        return_type: 100
+        param_type: 100
+        property_type: 100
+        constant: 0
+
+    paths:
+        - src

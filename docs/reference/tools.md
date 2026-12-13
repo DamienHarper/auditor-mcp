@@ -1,0 +1,78 @@
+---
+description: "Reference of the read-only tools of auditor-mcp: what each one returns, their shared filters, the results and their pagination."
+---
+
+# Tools and filters
+
+> **What an MCP client can ask, and what it gets back**
+
+Every tool is read-only (`readOnlyHint`, `idempotentHint`, no destructive or open-world hint). The access rules of
+the reader apply to each of them: an entity the user cannot read is reported as unknown (see
+[Access control and privacy](../guides/security.md)).
+
+## 📋 Tools
+
+| Tool | Parameters | Returns |
+|---|---|---|
+| `list_audited_entities` | none | The audited entities the current user can read |
+| `get_entity_history` | `entity`, `id`, shared filters | The history of one object, and on its first page whether it is deleted now (its last action removed it) |
+| `get_root_history` | `rootEntity`, `rootId`, `entities`, `paths`, shared filters | The history of an aggregate: the root and the objects attached to it with [`#[AuditRoot]`](https://damienharper.github.io/auditor-docs/auditor/history) |
+| `get_transaction` | `transactionId`, `limit`, `cursor` | Every entry written by one action (one database transaction), across entities |
+| `search_entries` | `entities`, shared filters | Entries across entities |
+| `diff_between` | `entity`, `id`, `since` / `until` or `fromTransaction` / `toTransaction` | The net change of each field of an object over the period: its value at the start and at the end |
+| `count_entries` | `entities`, `id`, shared filters, `byDay` | The number of entries and actions, in total and per entity, and with `byDay` the actions of each day |
+
+- Entities are named by their fully qualified class name or, when it is unique, by their short name (`Order`).
+- `count_entries` is only listed when the reader implements `AuditStatisticsInterface` (both providers do). Its `id`
+  needs exactly one entity.
+- `diff_between` compares from the state an action left (`fromTransaction`, its changes excluded) up to the state
+  another one left (`toTransaction`, its changes included), or between two dates. It reads at most `maxDiffEntries`
+  entries, and asks for a shorter period beyond.
+
+## 🔎 Shared filters
+
+The history, search and count tools share their filters. All the filters given must match.
+
+| Filter | Keeps the changes… |
+|---|---|
+| `types` | of these operations: `insert`, `update`, `remove`, `associate`, `dissociate` |
+| `fields` | that changed one of these fields |
+| `userIds` | made by these users (the `user.id` of the entries) |
+| `since`, `until` | made in the period (ISO 8601, `since` included, `until` excluded) |
+| `origins` | made from `http` (a web request), `console` (a command), `messenger` (a worker) or `system` |
+| `anonymous` | made without user |
+| `impersonated`, `impersonatorId` | made while a user impersonated another one (switch user), or while this one did |
+| `values` | that changed fields from or to values: `[{"field": "status", "value": "cancelled"}, {"field": "total", "value": 0, "side": "old"}]` |
+| `extraData` | whose extra data holds these values, by key (nested keys separated by dots): `{"route": "app_order_cancel"}` |
+
+- A value is compared as JSON writes it: `42` matches the number and the string, `true` the boolean and `1`. The raw
+  value of a `#[DiffLabel]` field and the id of a related object match too.
+- `values` is refused on a redacted field, when the value search is off, and past `maxValueLength`; `extraData`
+  needs `exposeExtraData` (see [Searching by value](../guides/security.md#-searching-by-value)).
+
+> [!NOTE]
+> The filters on the changed fields, the impersonator, the values and the extra data need a database with JSON search
+> (MySQL 5.7+, MariaDB 10.2.3+, PostgreSQL 9.4+, SQLite 3.38+).
+
+## 📄 Results
+
+Each result holds a **text content**, one line per action:
+
+```
+2026-12-03 09:00:00 UTC · bob (impersonated by admin) · Post#1: title "Hello world" → "Hello, world"
+```
+
+and a **structured content**:
+
+| Key | Holds |
+|---|---|
+| `entries` | The entries: `id`, `entity`, `object_id`, `type`, `created_at`, `transaction_id`, `user`, `origin`, and `changes` or `association` |
+| `has_more`, `next_cursor` | Whether older entries remain, and the cursor to pass as `cursor` to read them |
+| `deleted` | On the first page of `get_entity_history`: whether the object is deleted now |
+
+- Pages are read most recent first, by cursor. `limit` defaults to `defaultLimit` and cannot exceed `maxLimit`; an
+  action is never split between two pages, so a page may hold a few more entries.
+- The text comes from a `HistoryDescriberInterface`: plain English by default, the translated phrases of the viewer
+  with auditor-bundle and auditor-laravel. It receives the entries already redacted.
+- The user is shown by name unless `exposeUsername` is off (`user #42`); the IP and the extra data only with
+  `exposeIp` and `exposeExtraData`.

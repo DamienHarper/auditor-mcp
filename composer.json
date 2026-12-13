@@ -1,0 +1,93 @@
+{
+  "name": "damienharper/auditor-mcp",
+  "type": "library",
+  "description": "Read-only MCP (Model Context Protocol) server for the auditor audit log: lets an assistant investigate who changed what, and when.",
+  "keywords": [
+    "audit",
+    "audit-log",
+    "audit-trail",
+    "mcp",
+    "model-context-protocol",
+    "ai",
+    "llm",
+    "php"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/DamienHarper/auditor-mcp",
+  "support": {
+    "issues": "https://github.com/DamienHarper/auditor-mcp/issues",
+    "source": "https://github.com/DamienHarper/auditor-mcp"
+  },
+  "authors": [
+    {
+      "name": "Damien Harper",
+      "email": "damien.harper@gmail.com"
+    }
+  ],
+  "require": {
+    "php": ">=8.4",
+    "damienharper/auditor": "^5.2",
+    "mcp/sdk": "^0.10"
+  },
+  "require-dev": {
+    "nyholm/psr7": "^1.8",
+    "phpunit/phpunit": "^13.4",
+    "symfony/var-dumper": "^8.1"
+  },
+  "conflict": {
+    "damienharper/auditor-doctrine-provider": "<2.2",
+    "damienharper/auditor-eloquent-provider": "<1.2"
+  },
+  "suggest": {
+    "damienharper/auditor-bundle": "Exposes the server in a Symfony application (audit:mcp command and HTTP endpoint).",
+    "damienharper/auditor-doctrine-provider": "Implements the read contract the server reads through (Doctrine ORM).",
+    "damienharper/auditor-eloquent-provider": "Implements the read contract the server reads through (Eloquent)."
+  },
+  "autoload": {
+    "psr-4": {
+      "DH\\Auditor\\Mcp\\": "src"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "DH\\Auditor\\Mcp\\Tests\\": "tests"
+    }
+  },
+  "minimum-stability": "dev",
+  "prefer-stable": true,
+  "scripts": {
+    "test": "./vendor/bin/phpunit --colors=always --no-coverage",
+    "test:coverage": "XDEBUG_MODE=coverage ./vendor/bin/phpunit --colors=always",
+    "cs-fix": "tools/php-cs-fixer/vendor/bin/php-cs-fixer fix --using-cache=no --verbose --ansi --allow-unsupported-php-version=yes",
+    "cs-check": "tools/php-cs-fixer/vendor/bin/php-cs-fixer fix --using-cache=no --verbose --ansi --dry-run --allow-unsupported-php-version=yes",
+    "phpstan": "tools/phpstan/vendor/bin/phpstan --memory-limit=1G --ansi analyse",
+    "rector": "tools/rector/vendor/bin/rector",
+    "rector-check": "tools/rector/vendor/bin/rector --dry-run",
+    "agent-cs-fix": "tools/php-cs-fixer/vendor/bin/php-cs-fixer fix --using-cache=no --quiet --allow-unsupported-php-version=yes",
+    "agent-phpstan": "tools/phpstan/vendor/bin/phpstan --memory-limit=1G --no-progress analyse",
+    "agent-rector": "tools/rector/vendor/bin/rector --no-progress-bar",
+    "agent-test": "./vendor/bin/phpunit --no-coverage --no-progress",
+    "agent-qa": [
+      "@agent-rector",
+      "@agent-cs-fix",
+      "@agent-phpstan"
+    ],
+    "qa": [
+      "@rector",
+      "@cs-fix",
+      "@phpstan"
+    ],
+    "update-tools": "composer update --working-dir=tools/php-cs-fixer ; composer update --working-dir=tools/phpstan ; composer update --working-dir=tools/rector"
+  },
+  "config": {
+    "sort-packages": true,
+    "allow-plugins": {
+      "php-http/discovery": false
+    }
+  },
+  "extra": {
+    "branch-alias": {
+      "dev-main": "1.x-dev"
+    }
+  }
+}
