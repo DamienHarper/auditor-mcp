@@ -86,4 +86,33 @@ jobs:
         run: composer rector-check
 
       - name: Run tests
-        run: vendor/bin/phpunit -c phpunit.xml.dist --coverage-text
+        run: vendor/bin/phpunit -c phpunit.xml.dist --coverage-text --coverage-clover=coverage.xml
+
+      - name: Upload coverage file
+        uses: actions/upload-artifact@v4
+        with:
+          name: php-${{ matrix.php }}-coverage
+          path: coverage.xml
+
+  upload_coverage:
+    name: "Upload coverage to Codecov"
+    runs-on: "ubuntu-latest"
+    needs:
+      - tests
+
+    steps:
+      - name: "Checkout"
+        uses: "actions/checkout@v6"
+        with:
+          fetch-depth: 2
+
+      - name: "Download coverage files"
+        uses: "actions/download-artifact@v4"
+        with:
+          path: "reports"
+
+      - name: "Upload to Codecov"
+        uses: "codecov/codecov-action@v5"
+        with:
+          directory: reports
+          token: ${{ secrets.CODECOV_TOKEN }}

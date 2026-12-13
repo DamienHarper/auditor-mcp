@@ -3,6 +3,7 @@
 [![Latest Stable Version](https://poser.pugx.org/damienharper/auditor-mcp/v/stable)](https://packagist.org/packages/damienharper/auditor-mcp)
 [![Latest Unstable Version](https://poser.pugx.org/damienharper/auditor-mcp/v/unstable)](https://packagist.org/packages/damienharper/auditor-mcp)
 [![auditor-mcp CI](https://github.com/DamienHarper/auditor-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/DamienHarper/auditor-mcp/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/DamienHarper/auditor-mcp/branch/main/graph/badge.svg)](https://app.codecov.io/gh/DamienHarper/auditor-mcp/branch/main)
 [![License](https://poser.pugx.org/damienharper/auditor-mcp/license)](https://packagist.org/packages/damienharper/auditor-mcp)
 [![Total Downloads](https://poser.pugx.org/damienharper/auditor-mcp/downloads)](https://packagist.org/packages/damienharper/auditor-mcp)
 [![Monthly Downloads](https://poser.pugx.org/damienharper/auditor-mcp/d/monthly)](https://packagist.org/packages/damienharper/auditor-mcp)
