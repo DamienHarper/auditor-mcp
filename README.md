@@ -162,8 +162,9 @@ can reach it, and with which identity.
   default). It receives entries already redacted.
 
 ## Official Documentation
-`auditor` documentation can be found [here](https://damienharper.github.io/auditor-docs/). The MCP server is documented
-with its integrations: [auditor-bundle](https://damienharper.github.io/auditor-docs/auditor-bundle/mcp) and
+`auditor-mcp` documentation can be found [here](https://damienharper.github.io/auditor-docs/auditor-mcp/): tools and
+filters, access control and privacy, running the server yourself. The integrations have their own page:
+[auditor-bundle](https://damienharper.github.io/auditor-docs/auditor-bundle/mcp) and
 [auditor-laravel](https://damienharper.github.io/auditor-docs/auditor-laravel/mcp).
 
 

@@ -1,0 +1,41 @@
+[
+  {
+    "type": "doc",
+    "id": "index",
+    "label": "Introduction"
+  },
+  {
+    "type": "category",
+    "label": "Getting started",
+    "items": [
+      "getting-started/installation"
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Guides",
+    "items": [
+      {
+        "type": "doc",
+        "id": "guides/security",
+        "label": "Access control and privacy"
+      },
+      {
+        "type": "doc",
+        "id": "guides/standalone",
+        "label": "Running the server yourself"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Reference",
+    "items": [
+      {
+        "type": "doc",
+        "id": "reference/tools",
+        "label": "Tools and filters"
+      }
+    ]
+  }
+]

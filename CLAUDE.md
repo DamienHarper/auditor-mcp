@@ -6,6 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `auditor-mcp` (namespace `DH\Auditor\Mcp`) is the read-only MCP server of the [`damienharper/auditor`](https://github.com/DamienHarper/auditor) audit-log library, built on the official MCP PHP SDK (`mcp/sdk`, 0.x, experimental). It reads through the core read contract `DH\Auditor\Reader\AuditReaderInterface` only: no provider code here. Default branch `main` (PHP ≥ 8.4, PHPUnit 13).
 
+`docs/` (with `docs/sidebar.json`) is published to the documentation site (auditor-docs, section `auditor-mcp`), read from the highest `X.Y.Z` tag: `.github/workflows/docs-release.yml` asks auditor-docs to publish on each tag. Keep `docs/reference/tools.md` and `docs/guides/security.md` in step with `AuditTools` and `Options`; the integrations (auditor-bundle, auditor-laravel) document only their own configuration and link to these pages.
+
 ## auditor family
 
 | Package | Repository | Default branch | Role |
