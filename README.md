@@ -1,7 +1,14 @@
-# auditor-mcp
+# auditor-mcp [![Tweet](https://img.shields.io/twitter/url/http/shields.io.svg?style=social)](https://twitter.com/intent/tweet?text=auditor-mcp,%20ask%20your%20AI%20assistant%20who%20changed%20what,%20and%20when.&url=https://github.com/DamienHarper/auditor-mcp&hashtags=auditor)
 
-A read-only [MCP](https://modelcontextprotocol.io) (Model Context Protocol) server for the
-[auditor](https://github.com/DamienHarper/auditor) audit log. It lets an assistant (Claude, an IDE, a support tool)
+[![Latest Stable Version](https://poser.pugx.org/damienharper/auditor-mcp/v/stable)](https://packagist.org/packages/damienharper/auditor-mcp)
+[![Latest Unstable Version](https://poser.pugx.org/damienharper/auditor-mcp/v/unstable)](https://packagist.org/packages/damienharper/auditor-mcp)
+[![auditor-mcp CI](https://github.com/DamienHarper/auditor-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/DamienHarper/auditor-mcp/actions/workflows/ci.yml)
+[![License](https://poser.pugx.org/damienharper/auditor-mcp/license)](https://packagist.org/packages/damienharper/auditor-mcp)
+[![Total Downloads](https://poser.pugx.org/damienharper/auditor-mcp/downloads)](https://packagist.org/packages/damienharper/auditor-mcp)
+[![Monthly Downloads](https://poser.pugx.org/damienharper/auditor-mcp/d/monthly)](https://packagist.org/packages/damienharper/auditor-mcp)
+
+`auditor-mcp` is a read-only [MCP](https://modelcontextprotocol.io) (Model Context Protocol) server for the audit log of
+[`auditor`](https://github.com/DamienHarper/auditor). It lets an assistant (Claude, an IDE, a support tool)
 answer questions such as *"who changed the status of order 123, and when?"*, *"what did user 42 do yesterday?"* or
 *"what changed on this customer last month?"*.
 
@@ -59,8 +66,13 @@ short name when it is unique.
 composer require damienharper/auditor-mcp
 ```
 
-In a Symfony application, **auditor-bundle** exposes the server for you (`audit:mcp` command and an HTTP endpoint):
-see its documentation. The rest of this page is for other setups.
+- **Symfony application?** [`auditor-bundle`](https://github.com/DamienHarper/auditor-bundle) exposes the server for
+  you: `audit:mcp` command and an HTTP endpoint, configured under `dh_auditor.mcp`
+  ([documentation](https://damienharper.github.io/auditor-docs/auditor-bundle/mcp)).
+- **Laravel application?** [`auditor-laravel`](https://github.com/DamienHarper/auditor-laravel) does the same:
+  `php artisan audit:mcp` and an HTTP endpoint, configured under `auditor.mcp`.
+
+The rest of this page is for other setups.
 
 ## Usage
 
@@ -148,6 +160,31 @@ can reach it, and with which identity.
 - **Text**: the text content is written by a `HistoryDescriberInterface` (`PlainHistoryDescriber`, English, by
   default). It receives entries already redacted.
 
-## License
+## Official Documentation
+`auditor` documentation can be found [here](https://damienharper.github.io/auditor-docs/). The MCP server is documented
+with its integrations: [auditor-bundle](https://damienharper.github.io/auditor-docs/auditor-bundle/mcp) and
+[auditor-laravel](https://damienharper.github.io/auditor-docs/auditor-laravel/mcp).
 
-MIT, see [LICENSE](LICENSE).
+
+## Version Information
+| Version | Status                      | Requirements                                     |
+|:--------|:----------------------------|:-------------------------------------------------|
+| 1.x     | Active development :rocket: | PHP >= 8.4, auditor >= 5.2, mcp/sdk 0.10         |
+
+Changelog is available in the [releases](https://github.com/DamienHarper/auditor-mcp/releases).
+
+
+## Contributing
+`auditor-mcp` is an open source project. Contributions made by the community are welcome.
+Send us your ideas, code reviews, pull requests and feature requests to help us improve this project.
+
+Do not forget to provide unit tests when contributing to this project: `composer test` runs them (no database
+needed), `composer qa` runs Rector, PHP-CS-Fixer and PHPStan.
+
+
+## Credits
+- Thanks to [all contributors](https://github.com/DamienHarper/auditor-mcp/graphs/contributors)
+- Special thanks to [JetBrains](https://www.jetbrains.com/?from=auditor) for their *Licenses for Open Source Development*
+
+## License
+`auditor-mcp` is free to use and is licensed under the [MIT license](http://www.opensource.org/licenses/mit-license.php)
