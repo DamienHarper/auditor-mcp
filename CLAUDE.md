@@ -17,7 +17,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `damienharper/auditor-bundle` | `DamienHarper/auditor-bundle` | `master` | Symfony bundle: `audit:mcp` command, HTTP endpoint, phrases |
 | `damienharper/auditor-mcp` | `DamienHarper/auditor-mcp` | `main` | This package |
 
-Dependency order: core → provider → mcp → bundle. This package requires the core `^5.2` (`^5.2@dev` until 5.2 is tagged: the read contract, its blame, value and extra data criteria, and the optional `AuditStatisticsInterface`).
+Dependency order: core → provider → mcp → bundle. This package requires the core `^5.2` (the read contract, its blame, value and extra data criteria, and the optional `AuditStatisticsInterface`).
 
 ## Commands
 
