@@ -89,7 +89,7 @@ jobs:
         run: vendor/bin/phpunit -c phpunit.xml.dist --coverage-text --coverage-clover=coverage.xml
 
       - name: Upload coverage file
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: php-${{ matrix.php }}-coverage
           path: coverage.xml
