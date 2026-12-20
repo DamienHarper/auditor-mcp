@@ -29,6 +29,8 @@ final readonly class Options
      * @param list<string> $redactedFields  fields whose values are replaced with "[redacted]": a field name for every
      *                                      entity ("email"), or "FQCN::field" for one entity; they cannot be searched by value
      * @param bool         $valueSearch     whether the tools can search the entries by the values of their fields
+     * @param bool         $integrityStatus whether get_integrity_status answers, and is listed by AuditorMcpServer (when
+     *                                      the reader tells the integrity)
      */
     public function __construct(
         public int $defaultLimit = 20,
@@ -40,6 +42,7 @@ final readonly class Options
         public bool $exposeExtraData = false,
         public array $redactedFields = [],
         public bool $valueSearch = true,
+        public bool $integrityStatus = true,
     ) {
         if ($defaultLimit < 1 || $maxLimit < $defaultLimit) {
             throw new \InvalidArgumentException('The default limit must be at least 1 and at most the max limit.');
@@ -56,14 +59,14 @@ final readonly class Options
 
     /**
      * Builds the options from an array with snake_case keys (default_limit, max_limit, max_diff_entries,
-     * max_value_length, expose_ip, expose_username, expose_extra_data, redacted_fields, value_search), as a
+     * max_value_length, expose_ip, expose_username, expose_extra_data, redacted_fields, value_search, integrity_status), as a
      * configuration file holds.
      *
      * @param array<string, mixed> $options
      */
     public static function fromArray(array $options): self
     {
-        $known = ['default_limit', 'max_limit', 'max_diff_entries', 'max_value_length', 'expose_ip', 'expose_username', 'expose_extra_data', 'redacted_fields', 'value_search'];
+        $known = ['default_limit', 'max_limit', 'max_diff_entries', 'max_value_length', 'expose_ip', 'expose_username', 'expose_extra_data', 'redacted_fields', 'value_search', 'integrity_status'];
         $unknown = array_diff(array_keys($options), $known);
         if ([] !== $unknown) {
             throw new \InvalidArgumentException(\sprintf('Unknown options: %s.', implode(', ', $unknown)));
@@ -86,6 +89,7 @@ final readonly class Options
             exposeExtraData: self::bool($options, 'expose_extra_data', $defaults->exposeExtraData),
             redactedFields: $redacted,
             valueSearch: self::bool($options, 'value_search', $defaults->valueSearch),
+            integrityStatus: self::bool($options, 'integrity_status', $defaults->integrityStatus),
         );
     }
 

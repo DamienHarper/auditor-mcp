@@ -27,14 +27,15 @@ final class AuditorMcpServer
 {
     public const string NAME = 'auditor';
 
-    public const string VERSION = '1.0.0';
+    public const string VERSION = '1.1.0';
 
     public const string INSTRUCTIONS = <<<'TEXT'
         Read-only access to the audit log of the application: who created, changed or deleted what, and when.
         Start with list_audited_entities. Use get_entity_history for one object, get_root_history for an object and the
         objects attached to it, get_transaction for everything a single action did, search_entries for what a user did
         or what happened during a period (by user, origin, impersonation, field value…), diff_between for the net changes
-        of an object over a period or between two of its actions, and count_entries for volumes and activity by day.
+        of an object over a period or between two of its actions, count_entries for volumes and activity by day, and
+        get_integrity_status to tell whether the audit tables were verified intact (tamper evidence), when listed.
         Results are paginated: pass next_cursor as "cursor" to read older entries. Dates are ISO 8601.
         Some values may be "[redacted]" or truncated on purpose.
         TEXT;

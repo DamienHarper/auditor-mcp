@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace DH\Auditor\Mcp\Tests\Fixtures;
 
+use DH\Auditor\Integrity\Checkpoint;
+use DH\Auditor\Integrity\CheckpointKind;
+use DH\Auditor\Integrity\IntegrityStatus;
+use DH\Auditor\Integrity\SignatureStatus;
+use DH\Auditor\Integrity\VerificationRecord;
 use DH\Auditor\Model\Entry;
 
 /**
@@ -68,6 +73,26 @@ final class Entries
             self::entry('update', self::POST, '1', ['title' => ['old' => 'Hello world', 'new' => 'Hello, world'], 'body' => ['old' => 'First body', 'new' => str_repeat('x', 40)]], 'T3', '2026-12-03 09:00:00', $bob),
             self::entry('remove', self::TAG, '3', ['name' => ['old' => 'php', 'new' => null]], 'T4', '2026-12-04 12:00:00', $alice),
             self::entry('update', self::USER, '1', ['email' => ['old' => 'alice@example.com', 'new' => 'alice@example.org']], 'T5', '2026-12-05 08:00:00', $alice),
+        ];
+    }
+
+    /**
+     * Integrity statuses: posts verified intact and sealed, users verified with a violation, tags not chained.
+     *
+     * @return array<string, IntegrityStatus>
+     */
+    public static function integrity(): array
+    {
+        $hash = str_repeat('a', 64);
+        $seal = new Checkpoint('post_audit', CheckpointKind::Seal, 5, $hash, null, new \DateTimeImmutable('2026-12-05 00:00:00', new \DateTimeZone('UTC')), id: 1);
+        $verified = new VerificationRecord('post_audit', new \DateTimeImmutable('2026-12-06 03:00:00', new \DateTimeZone('UTC')), true, 0, 5, 5, $hash, firstEntryId: 1, keyId: 'k', signature: 's', algorithm: 'ed25519');
+        $failed = new VerificationRecord('user_audit', new \DateTimeImmutable('2026-12-06 03:00:00', new \DateTimeZone('UTC')), false, 1, 1, 7, $hash, ['modified_entry' => 1], ['unchained_entries' => 2], firstEntryId: 7);
+
+        return [
+            // the date of the latest run, read apart, as the providers do
+            self::POST => new IntegrityStatus(self::POST, 'post_audit', $verified, SignatureStatus::Valid, $seal, 2, lastRunAt: new \DateTimeImmutable('2026-12-06 03:00:00', new \DateTimeZone('UTC'))),
+            // a verification from the last seal ran since the failure, which it does not clear
+            self::USER => new IntegrityStatus(self::USER, 'user_audit', $failed, SignatureStatus::Unsigned, null, 1, lastRunAt: new \DateTimeImmutable('2026-12-07 03:00:00', new \DateTimeZone('UTC'))),
         ];
     }
 }

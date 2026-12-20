@@ -7,6 +7,7 @@ namespace DH\Auditor\Mcp\Tests\Fixtures;
 use DH\Auditor\Exception\AccessDeniedException;
 use DH\Auditor\Exception\InvalidArgumentException;
 use DH\Auditor\History\BlameOrigin;
+use DH\Auditor\Integrity\IntegrityStatus;
 use DH\Auditor\Model\Entry;
 use DH\Auditor\Reader\AuditReaderInterface;
 use DH\Auditor\Reader\AuditStatisticsInterface;
@@ -14,14 +15,16 @@ use DH\Auditor\Reader\EntryCount;
 use DH\Auditor\Reader\EntryCriteria;
 use DH\Auditor\Reader\EntryPage;
 use DH\Auditor\Reader\FieldValue;
+use DH\Auditor\Reader\IntegrityStatusReaderInterface;
 
 /**
  * Reader of a list of entries, for the tests: same paging rules as a provider (most recent first, transactions
- * kept whole), cursors are positions in the list; same counting rules (an action counted once).
+ * kept whole), cursors are positions in the list; same counting rules (an action counted once); integrity statuses
+ * given by entity.
  *
  * @internal
  */
-final class InMemoryReader implements AuditReaderInterface, AuditStatisticsInterface
+final class InMemoryReader implements AuditReaderInterface, AuditStatisticsInterface, IntegrityStatusReaderInterface
 {
     /**
      * @var list<EntryCriteria>
@@ -29,10 +32,12 @@ final class InMemoryReader implements AuditReaderInterface, AuditStatisticsInter
     public array $calls = [];
 
     /**
-     * @param list<Entry>  $entries
-     * @param list<string> $denied  entities the current user cannot read
+     * @param list<Entry>                    $entries
+     * @param list<string>                   $denied     entities the current user cannot read
+     * @param array<string, IntegrityStatus> $statuses   integrity statuses of the chained entities
+     * @param list<string>                   $unreadable entities whose status cannot be read (left out, or an error), as a failed query
      */
-    public function __construct(private array $entries, private readonly array $denied = [])
+    public function __construct(private array $entries, private readonly array $denied = [], private readonly array $statuses = [], private readonly array $unreadable = [])
     {
         usort($this->entries, static fn (Entry $a, Entry $b): int => strcmp($b->getSortKey(), $a->getSortKey()));
     }
@@ -44,6 +49,33 @@ final class InMemoryReader implements AuditReaderInterface, AuditStatisticsInter
         sort($entities);
 
         return $entities;
+    }
+
+    public function getIntegrityStatuses(): array
+    {
+        // the readable entities only, as the providers
+        $statuses = array_diff_key(array_intersect_key($this->statuses, array_flip($this->getReadableEntities())), array_flip($this->unreadable));
+        ksort($statuses);
+
+        return $statuses;
+    }
+
+    public function getIntegrityStatus(string $entity): ?IntegrityStatus
+    {
+        if (\in_array($entity, $this->denied, true)) {
+            throw new AccessDeniedException(\sprintf('You are not allowed to access audits of "%s" entity.', $entity));
+        }
+
+        if (!\in_array($entity, $this->getReadableEntities(), true)) {
+            throw new InvalidArgumentException(\sprintf('Entity %s is not auditable.', $entity));
+        }
+
+        if (\in_array($entity, $this->unreadable, true)) {
+            // as the providers: the error of the database in the previous exception only
+            throw new InvalidArgumentException(\sprintf('The integrity status of "%s" cannot be read.', $entity));
+        }
+
+        return $this->statuses[$entity] ?? null;
     }
 
     public function find(EntryCriteria $criteria, int $limit = 50, ?string $after = null): EntryPage

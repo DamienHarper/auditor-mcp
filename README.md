@@ -36,6 +36,7 @@ answer questions such as *"who changed the status of order 123, and when?"*, *"w
 | `search_entries` | Search across entities: by user, operation, changed field, period, origin, impersonation, field value, extra data |
 | `diff_between` | Net changes of an object over a period or between two of its actions: value at the start and at the end of each field |
 | `count_entries` | Number of entries and actions matching the same filters, per entity and by day (readers that implement `AuditStatisticsInterface`) |
+| `get_integrity_status` | Whether the chained audit tables were verified intact, when, and their last seal (readers that implement `IntegrityStatusReaderInterface`) |
 
 The history and search tools share their filters:
 
@@ -171,7 +172,7 @@ filters, access control and privacy, running the server yourself. The integratio
 ## Version Information
 | Version | Status                      | Requirements                                     |
 |:--------|:----------------------------|:-------------------------------------------------|
-| 1.x     | Active development :rocket: | PHP >= 8.4, auditor >= 5.2, mcp/sdk 0.10         |
+| 1.x     | Active development :rocket: | PHP >= 8.4, auditor >= 5.3, mcp/sdk 0.10         |
 
 Changelog is available in the [releases](https://github.com/DamienHarper/auditor-mcp/releases).
 

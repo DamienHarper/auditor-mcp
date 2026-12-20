@@ -49,7 +49,7 @@ The integrations translate the phrases with the viewer's translations and authen
 
 | Version | Status                | Requirements                                  |
 |:--------|:----------------------|:----------------------------------------------|
-| 1.x     | Active development 🚀 | PHP >= 8.4, auditor >= 5.2, `mcp/sdk` 0.10    |
+| 1.x     | Active development 🚀 | PHP >= 8.4, auditor >= 5.3, `mcp/sdk` 0.10    |
 
 > [!NOTE]
 > The MCP PHP SDK is still experimental (0.x): this package follows its minor versions.

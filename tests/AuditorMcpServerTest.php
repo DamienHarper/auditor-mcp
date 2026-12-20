@@ -24,6 +24,11 @@ use PHPUnit\Framework\TestCase;
 #[Small]
 final class AuditorMcpServerTest extends TestCase
 {
+    /**
+     * @var array<int, string> the responses as written, by id
+     */
+    private array $lines = [];
+
     public function testToolsAreListedReadOnly(): void
     {
         $responses = $this->exchange([
@@ -70,7 +75,8 @@ final class AuditorMcpServerTest extends TestCase
         $responses = $this->exchange([['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list']], new AuditTools($plain));
 
         $this->assertNotContains('count_entries', array_column($responses[2]['result']['tools'], 'name'));
-        $this->assertCount(\count(AuditTools::TOOLS) - 1, $responses[2]['result']['tools']);
+        $this->assertNotContains('get_integrity_status', array_column($responses[2]['result']['tools'], 'name'));
+        $this->assertCount(\count(AuditTools::TOOLS) - 2, $responses[2]['result']['tools']);
     }
 
     public function testCallWithValuesAndExtraData(): void
@@ -79,13 +85,17 @@ final class AuditorMcpServerTest extends TestCase
             ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => 'search_entries', 'arguments' => ['values' => [['field' => 'title', 'value' => 'Hello world', 'side' => 'old']]]]],
             ['jsonrpc' => '2.0', 'id' => 3, 'method' => 'tools/call', 'params' => ['name' => 'search_entries', 'arguments' => ['extraData' => ['route' => 'post_new']]]],
             ['jsonrpc' => '2.0', 'id' => 4, 'method' => 'tools/call', 'params' => ['name' => 'count_entries', 'arguments' => ['entities' => ['Post'], 'byDay' => true]]],
-        ], new AuditTools(new InMemoryReader(Entries::blog()), new Options(exposeExtraData: true)));
+            ['jsonrpc' => '2.0', 'id' => 5, 'method' => 'tools/call', 'params' => ['name' => 'get_integrity_status', 'arguments' => ['entity' => 'Post']]],
+        ], new AuditTools(new InMemoryReader(Entries::blog(), statuses: Entries::integrity()), new Options(exposeExtraData: true)));
 
         $this->assertSame(['T3'], array_column($responses[2]['result']['structuredContent']['entries'], 'transaction_id'));
         $this->assertSame(['T1'], array_column($responses[3]['result']['structuredContent']['entries'], 'transaction_id'));
         $count = $responses[4]['result']['structuredContent'];
         $this->assertSame(4, $count['entries']);
         $this->assertSame(['2026-12-01' => 1, '2026-12-02' => 1, '2026-12-03' => 1], $count['by_day']);
+        $integrity = $responses[5]['result']['structuredContent']['statuses'][0];
+        $this->assertSame('verified', $integrity['state']);
+        $this->assertStringContainsString('"violations":{}', $this->lines[5] ?? '', 'an empty object');
     }
 
     public function testInstructions(): void
@@ -154,6 +164,7 @@ final class AuditorMcpServerTest extends TestCase
             \assert(\is_array($response));
             if (isset($response['id']) && \is_int($response['id'])) {
                 $responses[$response['id']] = $response;
+                $this->lines[$response['id']] = $line;
             }
         }
 
