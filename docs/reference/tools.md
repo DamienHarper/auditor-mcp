@@ -21,10 +21,14 @@ the reader apply to each of them: an entity the user cannot read is reported as 
 | `search_entries` | `entities`, shared filters | Entries across entities |
 | `diff_between` | `entity`, `id`, `since` / `until` or `fromTransaction` / `toTransaction` | The net change of each field of an object over the period: its value at the start and at the end |
 | `count_entries` | `entities`, `id`, shared filters, `byDay` | The number of entries and actions, in total and per entity, and with `byDay` the actions of each day |
+| `get_integrity_status` | `entity` (optional) | The [integrity](https://damienharper.github.io/auditor-docs/auditor/concepts/integrity) of each chained audit table, as its last recorded verification left it (see [Integrity status](#-integrity-status)) |
 
 - Entities are named by their fully qualified class name or, when it is unique, by their short name (`Order`).
 - `count_entries` is only listed when the reader implements `AuditStatisticsInterface` (both providers do). Its `id`
   needs exactly one entity.
+- `get_integrity_status` is only listed when the reader implements `IntegrityStatusReaderInterface` (auditor 5.3:
+  Doctrine provider 2.3, Eloquent provider 1.3) and the `integrityStatus` option is on (see
+  [Security](../guides/security.md#-integrity-status)).
 - `diff_between` compares from the state an action left (`fromTransaction`, its changes excluded) up to the state
   another one left (`toTransaction`, its changes included), or between two dates. It reads at most `maxDiffEntries`
   entries, and asks for a shorter period beyond.
@@ -76,3 +80,32 @@ and a **structured content**:
   with auditor-bundle and auditor-laravel. It receives the entries already redacted.
 - The user is shown by name unless `exposeUsername` is off (`user #42`); the IP and the extra data only with
   `exposeIp` and `exposeExtraData`.
+
+## 🔐 Integrity status
+
+`get_integrity_status` tells, for each entity whose audit table is chained (or the one given), what the application
+last recorded about it: it verifies nothing itself, so that a call costs a few queries per table (four, more when it reads older records back), not a read of the
+whole chain. The verifications are those of `audit:verify` and of the scheduled verification, recorded in the
+`audit_verification` table (see
+[Verification records](https://damienharper.github.io/auditor-docs/auditor/concepts/integrity#-verification-records)).
+A table whose status cannot be read (a failed query) is left out of the list; a call with its entity tells why.
+
+```
+- App\Entity\Order (order_audit): intact at the last verification, 2026-12-06T03:00:00+00:00 (1204 entries); last sealed 2026-12-06T00:00:00+00:00 (with a timestamp token, not checked here); 12 entries written since.
+```
+
+Its structured content holds `statuses`, one object per entity:
+
+| Key | Holds |
+|---|---|
+| `entity`, `table` | The entity and its audit table (entities sharing a table share its status) |
+| `state` | `verified` (intact at the last verification), `failed` (violations found; it stays until a verification of the whole table passes, as one from the last seal does not read the entries it covers), `not_verified` (no record), `untrusted` (the signature of the last record does not verify: treat it as not verified, and check the verification records, which may have been written or changed outside the application) |
+| `last_verification` | `verified_at`, `valid`, `violation_count`, `violations` and `notices` (counts by kind), `entries`, `from_last_seal`, `anchored`, `signature` (`valid`, `unsigned`, `invalid`, `unknown_key`, `unsupported_algorithm`, or `null` when no key was given to check it); `verified_at` and `signature` only for an `untrusted` record, whose claims are left out |
+| `last_run_at` | When the latest recorded verification started, `null` without record: later than `last_verification` when that run does not tell the state (a verification from the last seal after a failure, or a record that cannot be read) |
+| `last_seal` | `sealed_at`, `entry_id`, `timestamped` (it carries a timestamp token, which `audit:verify` checks, not this tool): the last seal; `null` when the table was never sealed, or when its last seal cannot be read or does not verify (with verify keys given to the provider): an older seal is not used, `audit:verify` reports the last one |
+| `unsealed_entries`, `more_unsealed_entries` | The entries written since that seal (all of them, never sealed), counted up to 10,000 |
+| `adoption_in_progress` | Whether older entries are being chained |
+
+No hash, key nor signature is returned. An old `verified_at` means the state may have changed since: the model is told
+when the table was verified, not that it is intact now.
+

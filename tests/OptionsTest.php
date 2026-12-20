@@ -49,9 +49,9 @@ final class OptionsTest extends TestCase
 
     public function testFromArray(): void
     {
-        $options = Options::fromArray(['default_limit' => 5, 'max_limit' => 10, 'max_diff_entries' => 50, 'max_value_length' => 0, 'expose_ip' => true, 'expose_username' => false, 'expose_extra_data' => true, 'redacted_fields' => ['email'], 'value_search' => false]);
+        $options = Options::fromArray(['default_limit' => 5, 'max_limit' => 10, 'max_diff_entries' => 50, 'max_value_length' => 0, 'expose_ip' => true, 'expose_username' => false, 'expose_extra_data' => true, 'redacted_fields' => ['email'], 'value_search' => false, 'integrity_status' => false]);
 
-        $this->assertSame(get_object_vars(new Options(5, 10, 50, 0, true, false, true, ['email'], false)), get_object_vars($options));
+        $this->assertSame(get_object_vars(new Options(5, 10, 50, 0, true, false, true, ['email'], false, false)), get_object_vars($options));
         $this->assertSame(get_object_vars(new Options()), get_object_vars(Options::fromArray([])));
     }
 

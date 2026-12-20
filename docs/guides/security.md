@@ -14,7 +14,7 @@ The tools read through the reader of the provider, whose rules apply to the iden
 
 - the `view` role of each entity, checked by the role checker of the auditor configuration (`#[Security]`, or the
   `roles` option of the integrations);
-- the read scope of the provider (`read_scope`), which narrows every query;
+- the read scope of the provider (`read_scope`), which narrows every query but the integrity status (see below);
 - [`#[Mask]`](https://damienharper.github.io/auditor-docs/auditor/concepts/masking): masked fields are already masked in the audit tables.
 
 An entity the user cannot read is reported as unknown, as an entity that is not audited. Over stdio, the identity is
@@ -41,6 +41,7 @@ the request.
 | `exposeExtraData` | `false` | Whether the extra data of the entries is returned |
 | `redactedFields` | `[]` | Fields whose values are replaced with `"[redacted]"`, the change itself kept: `email` for every entity, `App\Entity\User::phone` for one |
 | `valueSearch` | `true` | Whether the `values` filter can be used |
+| `integrityStatus` | `true` | Whether `get_integrity_status` is listed by `AuditorMcpServer` and answers (see [Integrity status](#-integrity-status)) |
 
 ```php
 use DH\Auditor\Mcp\Options;
@@ -63,3 +64,13 @@ A search by value tells a value even when it is not returned ("which users had t
 - `extraData` is refused unless `exposeExtraData` is on;
 - both are refused for a string longer than `maxValueLength`, which would tell a value shown truncated;
 - `valueSearch: false` refuses every `values` filter.
+
+## 🔐 Integrity status
+
+`get_integrity_status` returns, for the entities the user can read, whether their audit table was verified intact,
+when, and the counts of the findings by kind: never a hash, a key, a signature nor an entry. It tells which tables
+are chained, and when the last verification and seal ran: leave out the entities whose existence is sensitive with
+their `view` role, as for the other tools. A status is the one of the whole table: the read scope does not narrow it,
+so its counts of entries (verified, written since the last seal) include the rows that the scope hides. Where they
+would tell a tenant how active the others are, set `integrityStatus` to false: the tool is then not listed by
+`AuditorMcpServer` (a server that discovers the `#[McpTool]` attributes itself still lists it, and refuses each call).

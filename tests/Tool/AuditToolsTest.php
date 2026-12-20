@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace DH\Auditor\Mcp\Tests\Tool;
 
+use DH\Auditor\Integrity\Checkpoint;
+use DH\Auditor\Integrity\CheckpointKind;
+use DH\Auditor\Integrity\IntegrityStatus;
+use DH\Auditor\Integrity\SignatureStatus;
+use DH\Auditor\Integrity\Timestamp\Timestamp;
+use DH\Auditor\Integrity\VerificationRecord;
 use DH\Auditor\Mcp\Options;
 use DH\Auditor\Mcp\Tests\Fixtures\Entries;
 use DH\Auditor\Mcp\Tests\Fixtures\InMemoryReader;
@@ -471,6 +477,187 @@ final class AuditToolsTest extends TestCase
         $this->expectExceptionMessage('This audit log cannot count its entries.');
 
         $tools->countEntries();
+    }
+
+    public function testIntegrityStatusOfTheChainedEntities(): void
+    {
+        $tools = new AuditTools(new InMemoryReader(Entries::blog(), statuses: Entries::integrity()));
+
+        $result = $tools->getIntegrityStatus();
+
+        $this->assertSame(
+            "- App\\Entity\\Post (post_audit): intact at the last verification, 2026-12-06T03:00:00+00:00 (5 entries); last sealed 2026-12-05T00:00:00+00:00; 2 entries written since.\n"
+            .'- App\Entity\User (user_audit): 1 violation at the last verification, 2026-12-06T03:00:00+00:00 (modified_entry 1); record unsigned; notices: unchained_entries 2; latest run 2026-12-07T03:00:00+00:00; no seal (never sealed, or the last seal cannot be read or does not verify); 1 entry in all.',
+            $this->text($result),
+        );
+        $statuses = $result->structuredContent['statuses'] ?? null;
+        $this->assertIsArray($statuses);
+        $this->assertSame([Entries::POST, Entries::USER], array_column($statuses, 'entity'));
+        $this->assertSame(['verified', 'failed'], array_column($statuses, 'state'));
+        $this->assertSame(['2026-12-06T03:00:00+00:00', '2026-12-07T03:00:00+00:00'], array_column($statuses, 'last_run_at'));
+        $this->assertInstanceOf(\stdClass::class, $statuses[0]['last_verification']['violations'], 'an object, also when empty');
+        $this->assertSame([], get_object_vars($statuses[0]['last_verification']['violations']));
+        $this->assertSame(['sealed_at' => '2026-12-05T00:00:00+00:00', 'entry_id' => 5, 'timestamped' => false], $statuses[0]['last_seal']);
+        $this->assertSame('valid', $statuses[0]['last_verification']['signature']);
+
+        $json = json_encode($result->structuredContent, JSON_THROW_ON_ERROR);
+        foreach ([str_repeat('a', 64), '"key_id"', '"signature":"s"', 'ed25519'] as $secret) {
+            $this->assertStringNotContainsString($secret, $json, 'no hash, key or signature');
+        }
+    }
+
+    public function testIntegrityStatusOfOneEntity(): void
+    {
+        $tools = new AuditTools(new InMemoryReader(Entries::blog(), statuses: Entries::integrity()));
+
+        $this->assertSame([Entries::POST], array_column($tools->getIntegrityStatus('post')->structuredContent['statuses'] ?? [], 'entity'));
+
+        $result = $tools->getIntegrityStatus('Tag');
+        $this->assertSame('The audit table of App\Entity\Tag is not chained: integrity is not enabled for it.', $this->text($result));
+        $this->assertSame(['statuses' => []], $result->structuredContent);
+    }
+
+    public function testIntegrityStatusStates(): void
+    {
+        $verified = Entries::integrity()[Entries::POST];
+        $statuses = [
+            Entries::POST => new IntegrityStatus(Entries::POST, 'post_audit', $verified->lastVerification, SignatureStatus::Invalid, $verified->lastSeal, IntegrityStatus::UNSEALED_COUNT_LIMIT + 1, true),
+            // a run whose record cannot be read
+            Entries::USER => new IntegrityStatus(Entries::USER, 'user_audit', lastRunAt: new \DateTimeImmutable('2026-12-06 03:00:00', new \DateTimeZone('UTC'))),
+        ];
+        $tools = new AuditTools(new InMemoryReader(Entries::blog(), statuses: $statuses));
+
+        $this->assertSame(
+            "- App\\Entity\\Post (post_audit): last verification record not trusted (signature invalid: the record was changed after it was signed, or written outside the application): treat the table as not verified, and check its verification records; last sealed 2026-12-05T00:00:00+00:00; more than 10000 entries written since; an adoption of older entries is in progress.\n"
+            .'- App\Entity\User (user_audit): never verified; latest run 2026-12-06T03:00:00+00:00; no seal (never sealed, or the last seal cannot be read or does not verify); 0 entries in all.',
+            $this->text($tools->getIntegrityStatus()),
+        );
+        $this->assertSame(['verified_at' => '2026-12-06T03:00:00+00:00', 'signature' => 'invalid'], $tools->getIntegrityStatus()->structuredContent['statuses'][0]['last_verification'] ?? null, 'what an untrusted record claims is left out');
+    }
+
+    public function testARecordSignedWithAnUnsupportedAlgorithmIsNotTrusted(): void
+    {
+        $verified = Entries::integrity()[Entries::POST];
+        $tools = new AuditTools(new InMemoryReader(Entries::blog(), statuses: [Entries::POST => new IntegrityStatus(Entries::POST, 'post_audit', $verified->lastVerification, SignatureStatus::UnsupportedAlgorithm)]));
+
+        $this->assertStringContainsString('last verification record not trusted (signature unsupported_algorithm: written by a newer version, or outside the application): treat the table as not verified', $this->text($tools->getIntegrityStatus()));
+    }
+
+    public function testIntegrityStatusTellsARecordNotCheckedAndAFailureWithoutCounts(): void
+    {
+        $at = new \DateTimeImmutable('2026-12-06 03:00:00', new \DateTimeZone('UTC'));
+        $statuses = [
+            Entries::POST => new IntegrityStatus(Entries::POST, 'post_audit', new VerificationRecord('post_audit', $at, true, 0, 1, 1, str_repeat('a', 64), keyId: 'k', signature: 's', algorithm: 'ed25519')),
+            Entries::USER => new IntegrityStatus(Entries::USER, 'user_audit', new VerificationRecord('user_audit', $at, false, 3, 1, 1, str_repeat('a', 64))),
+        ];
+        $tools = new AuditTools(new InMemoryReader(Entries::blog(), statuses: $statuses));
+
+        $this->assertSame(
+            "- App\\Entity\\Post (post_audit): intact at the last verification, 2026-12-06T03:00:00+00:00 (1 entry); record signature not checked (no key); no seal (never sealed, or the last seal cannot be read or does not verify); 0 entries in all.\n"
+            .'- App\Entity\User (user_audit): 3 violations at the last verification, 2026-12-06T03:00:00+00:00; record unsigned; no seal (never sealed, or the last seal cannot be read or does not verify); 0 entries in all.',
+            $this->text($tools->getIntegrityStatus()),
+        );
+    }
+
+    public function testIntegrityStatusThatCannotBeRead(): void
+    {
+        $tools = new AuditTools(new InMemoryReader(Entries::blog(), statuses: Entries::integrity(), unreadable: [Entries::POST]));
+
+        $this->assertSame([Entries::USER], array_column($tools->getIntegrityStatus()->structuredContent['statuses'] ?? [], 'entity'));
+
+        try {
+            $tools->getIntegrityStatus('Post');
+            $this->fail('An error is expected.');
+        } catch (ToolCallException $exception) {
+            $this->assertSame('The integrity status of "App\Entity\Post" cannot be read.', $exception->getMessage(), 'the message of the reader');
+        }
+
+        $tools = new AuditTools(new InMemoryReader(Entries::blog(), statuses: Entries::integrity(), unreadable: [Entries::POST, Entries::USER]));
+        $this->assertSame('No audit table you can read has an integrity status: integrity is not enabled, or the status of a table cannot be read (get_integrity_status with its entity tells).', $this->text($tools->getIntegrityStatus()));
+    }
+
+    public function testIntegrityStatusCanBeLeftOut(): void
+    {
+        $tools = new AuditTools(new InMemoryReader(Entries::blog(), statuses: Entries::integrity()), new Options(integrityStatus: false));
+
+        $this->assertArrayNotHasKey('get_integrity_status', $tools->available());
+        $this->assertArrayHasKey('count_entries', $tools->available());
+
+        $this->expectException(ToolCallException::class);
+        $this->expectExceptionMessage('This audit log does not tell its integrity.');
+
+        $tools->getIntegrityStatus();
+    }
+
+    public function testIntegrityStatusFromTheLastSealOfATimestampedSeal(): void
+    {
+        $hash = str_repeat('a', 64);
+        $at = new \DateTimeImmutable('2026-12-06 03:00:00', new \DateTimeZone('UTC'));
+        $record = new VerificationRecord('post_audit', $at, true, 0, 2, 5, $hash, notices: ['late_timestamps' => 1], fromLastSeal: true, firstEntryId: 1);
+        $seal = new Checkpoint('post_audit', CheckpointKind::Seal, 5, $hash, null, $at, timestamps: [new Timestamp(Timestamp::RFC3161, 'https://tsa.example', 'dG9rZW4=')]);
+        $statuses = [
+            Entries::POST => new IntegrityStatus(Entries::POST, 'post_audit', $record, SignatureStatus::Unsigned, $seal),
+            Entries::USER => new IntegrityStatus(Entries::USER, 'user_audit', new VerificationRecord('user_audit', $at, true, 0, 2, 5, $hash), SignatureStatus::UnknownKey),
+        ];
+        $tools = new AuditTools(new InMemoryReader(Entries::blog(), statuses: $statuses));
+
+        $result = $tools->getIntegrityStatus();
+
+        $this->assertSame(
+            "- App\\Entity\\Post (post_audit): intact at the last verification, 2026-12-06T03:00:00+00:00 (2 entries, from the last seal); record unsigned; notices: late_timestamps 1; last sealed 2026-12-06T03:00:00+00:00 (with a timestamp token, not checked here); 0 entries written since.\n"
+            .'- App\Entity\User (user_audit): last verification record not trusted (signature unknown_key: signed with a key that is not among the verify keys, or written outside the application): treat the table as not verified, and check its verification records; no seal (never sealed, or the last seal cannot be read or does not verify); 0 entries in all.',
+            $this->text($result),
+        );
+        $notices = $result->structuredContent['statuses'][0]['last_verification']['notices'] ?? null;
+        $this->assertInstanceOf(\stdClass::class, $notices);
+        $this->assertSame(['late_timestamps' => 1], get_object_vars($notices));
+        $this->assertTrue($result->structuredContent['statuses'][0]['last_seal']['timestamped'] ?? null);
+    }
+
+    public function testIntegrityStatusFollowsTheAccessRules(): void
+    {
+        $tools = new AuditTools(new InMemoryReader(Entries::blog(), [Entries::USER], Entries::integrity()));
+
+        $this->assertSame([Entries::POST], array_column($tools->getIntegrityStatus()->structuredContent['statuses'] ?? [], 'entity'));
+
+        $this->expectException(ToolCallException::class);
+        $this->expectExceptionMessage('"User" is not an audited entity you can read: call list_audited_entities.');
+
+        $tools->getIntegrityStatus('User');
+    }
+
+    public function testNoChainedTable(): void
+    {
+        $result = $this->tools()->getIntegrityStatus();
+
+        $this->assertSame('No audit table you can read has an integrity status: integrity is not enabled, or the status of a table cannot be read (get_integrity_status with its entity tells).', $this->text($result));
+        $this->assertSame(['statuses' => []], $result->structuredContent);
+    }
+
+    public function testIntegrityStatusNeedsAnIntegrityReader(): void
+    {
+        $inner = new InMemoryReader(Entries::blog());
+        $tools = new AuditTools(new readonly class($inner) implements AuditReaderInterface {
+            public function __construct(private InMemoryReader $reader) {}
+
+            public function getReadableEntities(): array
+            {
+                return $this->reader->getReadableEntities();
+            }
+
+            public function find(EntryCriteria $criteria, int $limit = self::PAGE_SIZE, ?string $after = null): EntryPage
+            {
+                return $this->reader->find($criteria, $limit, $after);
+            }
+        });
+
+        $this->assertArrayNotHasKey('get_integrity_status', $tools->available());
+        $this->assertArrayHasKey('get_integrity_status', $this->tools()->available());
+
+        $this->expectException(ToolCallException::class);
+        $this->expectExceptionMessage('This audit log does not tell its integrity.');
+
+        $tools->getIntegrityStatus();
     }
 
     public function testRedactionReachesTextAndData(): void

@@ -7,6 +7,11 @@ namespace DH\Auditor\Mcp\Tool;
 use DH\Auditor\Exception\AccessDeniedException;
 use DH\Auditor\Exception\InvalidArgumentException;
 use DH\Auditor\History\HistoryGrouper;
+use DH\Auditor\Integrity\Checkpoint;
+use DH\Auditor\Integrity\IntegrityState;
+use DH\Auditor\Integrity\IntegrityStatus;
+use DH\Auditor\Integrity\SignatureStatus;
+use DH\Auditor\Integrity\VerificationRecord;
 use DH\Auditor\Mcp\Options;
 use DH\Auditor\Mcp\Output\EntryNormalizer;
 use DH\Auditor\Mcp\Output\EntryRedactor;
@@ -21,6 +26,7 @@ use DH\Auditor\Reader\EntryCount;
 use DH\Auditor\Reader\EntryCriteria;
 use DH\Auditor\Reader\EntryPage;
 use DH\Auditor\Reader\FieldValue;
+use DH\Auditor\Reader\IntegrityStatusReaderInterface;
 use DH\Auditor\Reader\ValueSide;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Result\CallToolResult;
@@ -51,6 +57,7 @@ final readonly class AuditTools
         'search_entries' => 'searchEntries',
         'diff_between' => 'diffBetween',
         'count_entries' => 'countEntries',
+        'get_integrity_status' => 'getIntegrityStatus',
     ];
 
     /**
@@ -101,13 +108,23 @@ final readonly class AuditTools
     }
 
     /**
-     * The tools this reader supports, name => method: count_entries needs an AuditStatisticsInterface reader.
+     * The tools this reader supports, name => method: count_entries needs an AuditStatisticsInterface reader,
+     * get_integrity_status an IntegrityStatusReaderInterface one, and the integrityStatus option.
      *
      * @return array<string, string>
      */
     public function available(): array
     {
-        return $this->reader instanceof AuditStatisticsInterface ? self::TOOLS : array_diff_key(self::TOOLS, ['count_entries' => true]);
+        $tools = self::TOOLS;
+        if (!$this->reader instanceof AuditStatisticsInterface) {
+            unset($tools['count_entries']);
+        }
+
+        if (!$this->reader instanceof IntegrityStatusReaderInterface || !$this->options->integrityStatus) {
+            unset($tools['get_integrity_status']);
+        }
+
+        return $tools;
     }
 
     /**
@@ -391,6 +408,64 @@ final readonly class AuditTools
         }
 
         return $this->result(implode("\n", $lines), $data);
+    }
+
+    /**
+     * Integrity of the audit tables chained by hash (tamper evidence), as the last recorded verification left it:
+     * whether it found the chain intact, when it ran, the last signed seal and the entries written since. Verifies
+     * nothing itself (the application verifies on a schedule): an old verification means the state may have changed
+     * since. Entities whose audit table is not chained are not listed, nor those whose status cannot be read (a call
+     * with the entity tells why).
+     *
+     * @param null|string $entity entity class (fully qualified, or its short name when unique); all the readable chained entities when null
+     */
+    #[McpTool(name: 'get_integrity_status', title: 'Get the integrity status of the audit log', annotations: new ToolAnnotations(title: 'Get the integrity status of the audit log', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false))]
+    public function getIntegrityStatus(?string $entity = null): CallToolResult
+    {
+        $reader = $this->reader;
+        if (!$reader instanceof IntegrityStatusReaderInterface || !$this->options->integrityStatus) {
+            throw new ToolCallException('This audit log does not tell its integrity.');
+        }
+
+        $entity = $this->optional($entity);
+        $resolved = null === $entity ? null : $this->resolveEntity($entity);
+        $statuses = $this->guard(static function () use ($reader, $resolved): array {
+            if (null === $resolved) {
+                return array_values($reader->getIntegrityStatuses());
+            }
+
+            $status = $reader->getIntegrityStatus($resolved);
+
+            return $status instanceof IntegrityStatus ? [$status] : [];
+        });
+
+        /** @var list<IntegrityStatus> $statuses */
+        if ([] === $statuses) {
+            $text = null === $resolved
+                ? 'No audit table you can read has an integrity status: integrity is not enabled, or the status of a table cannot be read (get_integrity_status with its entity tells).'
+                : \sprintf('The audit table of %s is not chained: integrity is not enabled for it.', $resolved);
+
+            return $this->result($text, ['statuses' => []]);
+        }
+
+        $lines = [];
+        $data = [];
+        foreach ($statuses as $status) {
+            $lines[] = '- '.$this->describeIntegrity($status);
+            $row = $status->toArray();
+            if (\is_array($row['last_verification']) && IntegrityState::Untrusted === $status->state()) {
+                // what a record that cannot be trusted claims is left out
+                $row['last_verification'] = ['verified_at' => $row['last_verification']['verified_at'], 'signature' => $row['last_verification']['signature']];
+            } elseif (\is_array($row['last_verification'])) {
+                // objects, also when empty
+                $row['last_verification']['violations'] = (object) $row['last_verification']['violations'];
+                $row['last_verification']['notices'] = (object) $row['last_verification']['notices'];
+            }
+
+            $data[] = $row;
+        }
+
+        return $this->result(implode("\n", $lines), ['statuses' => $data]);
     }
 
     /**
@@ -790,6 +865,68 @@ final readonly class AuditTools
         }
 
         throw new ToolCallException(\sprintf('"%s" is not an action of this object (over the period): use the transaction_id of one of its entries.', $transactionId));
+    }
+
+    /**
+     * One line of text for the integrity status of a table.
+     */
+    private function describeIntegrity(IntegrityStatus $status): string
+    {
+        $record = $status->lastVerification;
+        $parts = [match ($status->state()) {
+            IntegrityState::NotVerified => 'never verified',
+            IntegrityState::Untrusted => \sprintf('last verification record not trusted (signature %s: %s): treat the table as not verified, and check its verification records', $status->verificationSignature?->value, match ($status->verificationSignature) {
+                SignatureStatus::UnknownKey => 'signed with a key that is not among the verify keys, or written outside the application',
+                SignatureStatus::UnsupportedAlgorithm => 'written by a newer version, or outside the application',
+                default => 'the record was changed after it was signed, or written outside the application',
+            }),
+            IntegrityState::Verified => \sprintf('intact at the last verification, %s (%s%s)', $record?->verifiedAt->format(\DateTimeInterface::ATOM), self::plural($record->entries ?? 0, 'entry', 'entries'), true === $record?->fromLastSeal ? ', from the last seal' : ''),
+            IntegrityState::Failed => \sprintf('%s at the last verification, %s', self::plural($record->violationCount ?? 0, 'violation', 'violations'), $record?->verifiedAt->format(\DateTimeInterface::ATOM)).([] === ($record->violations ?? []) ? '' : ' ('.$this->counts($record->violations ?? []).')'),
+        }];
+        if ($record instanceof VerificationRecord && IntegrityState::Untrusted !== $status->state()) {
+            if (SignatureStatus::Unsigned === $status->verificationSignature) {
+                $parts[] = 'record unsigned';
+            } elseif (!$status->verificationSignature instanceof SignatureStatus) {
+                $parts[] = 'record signature not checked (no key)';
+            }
+
+            if ([] !== $record->notices) {
+                $parts[] = 'notices: '.$this->counts($record->notices);
+            }
+        }
+
+        // a later run that does not tell the state: a verification from the last seal after a failure, or a record
+        // that cannot be read
+        if ($status->lastRunAt instanceof \DateTimeImmutable && (!$record instanceof VerificationRecord || $status->lastRunAt > $record->verifiedAt)) {
+            $parts[] = \sprintf('latest run %s', $status->lastRunAt->format(\DateTimeInterface::ATOM));
+        }
+
+        $seal = $status->lastSeal;
+        $parts[] = $seal instanceof Checkpoint
+            ? \sprintf('last sealed %s%s', $seal->createdAt->format(\DateTimeInterface::ATOM), [] === $seal->timestamps ? '' : ' (with a timestamp token, not checked here)')
+            : 'no seal (never sealed, or the last seal cannot be read or does not verify)';
+        $since = $seal instanceof Checkpoint ? 'written since' : 'in all';
+        $parts[] = $status->hasMoreUnsealedEntries()
+            ? \sprintf('more than %d entries %s', IntegrityStatus::UNSEALED_COUNT_LIMIT, $since)
+            : \sprintf('%s %s', self::plural($status->unsealedEntries, 'entry', 'entries'), $since);
+        if ($status->adoptionInProgress) {
+            $parts[] = 'an adoption of older entries is in progress';
+        }
+
+        return \sprintf('%s (%s): %s.', $status->entity, $status->auditTable, implode('; ', $parts));
+    }
+
+    private static function plural(int $count, string $one, string $many): string
+    {
+        return \sprintf('%d %s', $count, 1 === $count ? $one : $many);
+    }
+
+    /**
+     * @param array<string, int> $counts
+     */
+    private function counts(array $counts): string
+    {
+        return implode(', ', array_map(static fn (string $kind, int $count): string => $kind.' '.$count, array_keys($counts), $counts));
     }
 
     /**
