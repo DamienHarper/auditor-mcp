@@ -7,6 +7,7 @@
 [![License](https://poser.pugx.org/damienharper/auditor-mcp/license)](https://packagist.org/packages/damienharper/auditor-mcp)
 [![Total Downloads](https://poser.pugx.org/damienharper/auditor-mcp/downloads)](https://packagist.org/packages/damienharper/auditor-mcp)
 [![Monthly Downloads](https://poser.pugx.org/damienharper/auditor-mcp/d/monthly)](https://packagist.org/packages/damienharper/auditor-mcp)
+[![Sponsor](https://img.shields.io/badge/sponsor-DamienHarper-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/DamienHarper)
 
 `auditor-mcp` is a read-only [MCP](https://modelcontextprotocol.io) (Model Context Protocol) server for the audit log of
 [`auditor`](https://github.com/DamienHarper/auditor). It lets an assistant (Claude, an IDE, a support tool)
@@ -176,6 +177,12 @@ filters, access control and privacy, running the server yourself. The integratio
 
 Changelog is available in the [releases](https://github.com/DamienHarper/auditor-mcp/releases).
 
+
+## Sponsoring
+
+auditor is free and MIT licensed. If you or your company rely on it, [sponsoring its development](https://github.com/sponsors/DamienHarper)
+keeps it maintained and up to date with each Symfony, Laravel, Doctrine and PHP release. Organizations can sponsor
+from their GitHub account and are billed by GitHub. See the [sponsors of auditor](https://damienharper.github.io/auditor-docs/sponsors).
 
 ## Contributing
 `auditor-mcp` is an open source project. Contributions made by the community are welcome.

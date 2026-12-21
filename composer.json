@@ -24,6 +24,12 @@
       "email": "damien.harper@gmail.com"
     }
   ],
+  "funding": [
+    {
+      "type": "github",
+      "url": "https://github.com/sponsors/DamienHarper"
+    }
+  ],
   "require": {
     "php": ">=8.4",
     "damienharper/auditor": "^5.3",
