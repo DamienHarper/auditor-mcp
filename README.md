@@ -185,6 +185,9 @@ Do not forget to provide unit tests when contributing to this project: `composer
 needed), `composer qa` runs Rector, PHP-CS-Fixer and PHPStan.
 
 
+## Reporting a vulnerability
+Please report a vulnerability privately, not in a public issue: see [SECURITY.md](SECURITY.md).
+
 ## Credits
 - Thanks to [all contributors](https://github.com/DamienHarper/auditor-mcp/graphs/contributors)
 - Special thanks to [JetBrains](https://www.jetbrains.com/?from=auditor) for their *Licenses for Open Source Development*

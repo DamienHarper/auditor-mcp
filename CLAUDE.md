@@ -30,6 +30,12 @@ vendor/bin/phpunit --filter=AuditToolsTest
 
 php-cs-fixer, phpstan and rector live in their own Composer projects under `tools/`: use the `composer` scripts, never `vendor/bin/` for them. php-cs-fixer turns `assertEquals()` into `assertSame()`: write expectations in the actual key order.
 
+### GitHub Actions
+In `.github/workflows/`, every action is pinned to a full commit SHA with its version in a comment (`@<sha> # v7.0.1`),
+updated by Dependabot after a cooldown of 7 days (security fixes too: GitHub raises no alert for a SHA, update the pin by
+hand when one is announced): never a tag nor a branch. The reusable workflow of auditor-docs is pinned the same way and
+updated by hand.
+
 ## Architecture
 
 | Class | Path | Purpose |
