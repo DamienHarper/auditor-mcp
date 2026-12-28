@@ -172,7 +172,7 @@ filters, access control and privacy, running the server yourself. The integratio
 ## Version Information
 | Version | Status                      | Requirements                                     |
 |:--------|:----------------------------|:-------------------------------------------------|
-| 1.x     | Active development :rocket: | PHP >= 8.4, auditor >= 5.3, mcp/sdk 0.10         |
+| 1.x     | Active development :rocket: | PHP >= 8.4, auditor >= 5.4, mcp/sdk 0.10         |
 
 Changelog is available in the [releases](https://github.com/DamienHarper/auditor-mcp/releases).
 
