@@ -50,7 +50,7 @@ final class AuditorMcpServerTest extends TestCase
 
         $search = $tools[4];
         $this->assertSame('search_entries', $search['name']);
-        $this->assertSame(['http', 'console', 'messenger', 'system'], $search['inputSchema']['properties']['origins']['items']['enum']);
+        $this->assertSame(['http', 'console', 'messenger', 'agent', 'system'], $search['inputSchema']['properties']['origins']['items']['enum']);
         $this->assertSame(['field', 'value'], $search['inputSchema']['properties']['values']['items']['required']);
         $this->assertSame(['object', 'null'], $search['inputSchema']['properties']['extraData']['type']);
     }

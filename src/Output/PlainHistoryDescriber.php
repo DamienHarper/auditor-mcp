@@ -53,7 +53,9 @@ final readonly class PlainHistoryDescriber implements HistoryDescriberInterface
         }
 
         $via = $item->via;
-        if (null !== $via) {
+        if (null !== $item->agent) {
+            $author .= ' via the agent '.$item->agent;
+        } elseif (null !== $via) {
             $label = $via['label'] ?? $via['type'] ?? null;
             if (\is_string($label)) {
                 $author .= ' via '.$label;

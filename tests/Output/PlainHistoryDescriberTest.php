@@ -41,6 +41,9 @@ final class PlainHistoryDescriberTest extends TestCase
 
         $this->assertSame('2026-12-01 10:00:00 UTC · system via Import #42 · Post#1: cleared body (was "B"); Post#1: set title to "A"', $line);
 
+        $byAgent = Entries::entry('update', Entries::POST, '1', ['title' => ['old' => 'A', 'new' => 'B']], 'T9', '2026-12-01 10:00:00', ['username' => 'alice', 'via' => ['type' => 'agent', 'label' => 'support', 'data' => ['tool' => 'rename_post']]]);
+        $this->assertSame('2026-12-01 10:00:00 UTC · alice via the agent support · Post#1: title "A" → "B"', new PlainHistoryDescriber()->describe(new HistoryGrouper()->group([$byAgent])[0]));
+
         $byId = Entries::entry('remove', Entries::POST, '2', [], 'T10', '2026-12-01 10:00:00', ['id' => '7']);
         $this->assertSame('2026-12-01 10:00:00 UTC · user #7 · deleted Post#2', new PlainHistoryDescriber()->describe(new HistoryGrouper()->group([$byId])[0]));
     }

@@ -68,7 +68,7 @@ final readonly class AuditTools
     /**
      * Where a change was made (DH\\Auditor\\History\\BlameOrigin).
      */
-    private const array ORIGINS = ['http', 'console', 'messenger', 'system'];
+    private const array ORIGINS = ['http', 'console', 'messenger', 'agent', 'system'];
 
     /**
      * Schema of the "values" parameter: changes of a field from or to a value.
@@ -151,7 +151,7 @@ final readonly class AuditTools
      * @param null|list<string>                                             $types          operations to keep: insert, update, remove, associate, dissociate
      * @param null|list<string>                                             $fields         keep the entries that changed one of these fields
      * @param null|list<string>                                             $userIds        ids of the users who made the changes (the "user.id" of the entries)
-     * @param null|list<string>                                             $origins        where the changes were made: http (web request), console (command), messenger (worker), system
+     * @param null|list<string>                                             $origins        where the changes were made: http (web request), console (command), messenger (worker), agent (AI agent of the application), system
      * @param null|bool                                                     $anonymous      true: only the changes made without user (false or null: no filter)
      * @param null|bool                                                     $impersonated   true: only the changes made while a user impersonated another one (false or null: no filter)
      * @param null|string                                                   $impersonatorId only the changes made while this user impersonated another one
@@ -219,7 +219,7 @@ final readonly class AuditTools
      * @param null|list<string>                                             $types          operations to keep: insert, update, remove, associate, dissociate
      * @param null|list<string>                                             $fields         keep the entries that changed one of these fields
      * @param null|list<string>                                             $userIds        ids of the users who made the changes (the "user.id" of the entries)
-     * @param null|list<string>                                             $origins        where the changes were made: http (web request), console (command), messenger (worker), system
+     * @param null|list<string>                                             $origins        where the changes were made: http (web request), console (command), messenger (worker), agent (AI agent of the application), system
      * @param null|bool                                                     $anonymous      true: only the changes made without user (false or null: no filter)
      * @param null|bool                                                     $impersonated   true: only the changes made while a user impersonated another one (false or null: no filter)
      * @param null|string                                                   $impersonatorId only the changes made while this user impersonated another one
@@ -304,7 +304,7 @@ final readonly class AuditTools
      * @param null|list<string>                                             $userIds        ids of the users who made the changes (the "user.id" of the entries)
      * @param null|list<string>                                             $types          operations to keep: insert, update, remove, associate, dissociate
      * @param null|list<string>                                             $fields         keep the entries that changed one of these fields
-     * @param null|list<string>                                             $origins        where the changes were made: http (web request), console (command), messenger (worker), system
+     * @param null|list<string>                                             $origins        where the changes were made: http (web request), console (command), messenger (worker), agent (AI agent of the application), system
      * @param null|bool                                                     $anonymous      true: only the changes made without user (false or null: no filter)
      * @param null|bool                                                     $impersonated   true: only the changes made while a user impersonated another one (false or null: no filter)
      * @param null|string                                                   $impersonatorId only the changes made while this user impersonated another one
@@ -349,7 +349,7 @@ final readonly class AuditTools
      * @param null|list<string>                                             $userIds        ids of the users who made the changes (the "user.id" of the entries)
      * @param null|list<string>                                             $types          operations to keep: insert, update, remove, associate, dissociate
      * @param null|list<string>                                             $fields         keep the entries that changed one of these fields
-     * @param null|list<string>                                             $origins        where the changes were made: http (web request), console (command), messenger (worker), system
+     * @param null|list<string>                                             $origins        where the changes were made: http (web request), console (command), messenger (worker), agent (AI agent of the application), system
      * @param null|bool                                                     $anonymous      true: only the changes made without user (false or null: no filter)
      * @param null|bool                                                     $impersonated   true: only the changes made while a user impersonated another one (false or null: no filter)
      * @param null|string                                                   $impersonatorId only the changes made while this user impersonated another one
