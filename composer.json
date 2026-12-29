@@ -26,7 +26,7 @@
   ],
   "require": {
     "php": ">=8.4",
-    "damienharper/auditor": "^5.4@dev",
+    "damienharper/auditor": "^5.4",
     "mcp/sdk": "^0.10"
   },
   "require-dev": {
