@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DH\Auditor\Mcp\Output;
 
+use DH\Auditor\Blame\BlameContext;
 use DH\Auditor\History\Change;
 use DH\Auditor\History\ChangeKind;
 use DH\Auditor\History\HistoryItem;
@@ -55,11 +56,15 @@ final readonly class PlainHistoryDescriber implements HistoryDescriberInterface
         $via = $item->via;
         if (null !== $item->agent) {
             $author .= ' via the agent '.$item->agent;
-        } elseif (null !== $via) {
-            $label = $via['label'] ?? $via['type'] ?? null;
-            if (\is_string($label)) {
-                $author .= ' via '.$label;
-            }
+        }
+
+        $label = $via['label'] ?? $via['type'] ?? null;
+        if (BlameContext::REVERT === ($via['type'] ?? null)) {
+            $transactions = $via['data']['transactions'] ?? null;
+            $others = \is_array($transactions) ? \count($transactions) - 1 : 0;
+            $author .= \sprintf(' reverting the transaction %s%s', \is_string($label) ? $label : '?', 0 < $others ? \sprintf(' and %d more', $others) : '');
+        } elseif (null === $item->agent && \is_string($label)) {
+            $author .= ' via '.$label;
         }
 
         return $author;

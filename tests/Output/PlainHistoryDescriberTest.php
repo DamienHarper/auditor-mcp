@@ -44,6 +44,14 @@ final class PlainHistoryDescriberTest extends TestCase
         $byAgent = Entries::entry('update', Entries::POST, '1', ['title' => ['old' => 'A', 'new' => 'B']], 'T9', '2026-12-01 10:00:00', ['username' => 'alice', 'via' => ['type' => 'agent', 'label' => 'support', 'data' => ['tool' => 'rename_post']]]);
         $this->assertSame('2026-12-01 10:00:00 UTC · alice via the agent support · Post#1: title "A" → "B"', new PlainHistoryDescriber()->describe(new HistoryGrouper()->group([$byAgent])[0]));
 
+        foreach ([
+            'alice reverting the transaction T1' => ['label' => 'T1', 'data' => ['transactions' => ['T1'], 'origin' => 'console']],
+            'alice via the agent support reverting the transaction T1 and 2 more' => ['label' => 'T1', 'data' => ['transactions' => ['T1', 'T2', 'T3'], 'origin' => 'agent', 'agent' => 'support']],
+        ] as $author => $via) {
+            $revert = Entries::entry('remove', Entries::POST, '1', [], 'T9', '2026-12-01 10:00:00', ['username' => 'alice', 'via' => ['type' => 'revert'] + $via]);
+            $this->assertSame('2026-12-01 10:00:00 UTC · '.$author.' · deleted Post#1', new PlainHistoryDescriber()->describe(new HistoryGrouper()->group([$revert])[0]));
+        }
+
         $byId = Entries::entry('remove', Entries::POST, '2', [], 'T10', '2026-12-01 10:00:00', ['id' => '7']);
         $this->assertSame('2026-12-01 10:00:00 UTC · user #7 · deleted Post#2', new PlainHistoryDescriber()->describe(new HistoryGrouper()->group([$byId])[0]));
     }
