@@ -9,6 +9,7 @@ use DH\Auditor\History\Change;
 use DH\Auditor\History\ChangeKind;
 use DH\Auditor\History\HistoryItem;
 use DH\Auditor\Mcp\Tests\Output\PlainHistoryDescriberTest;
+use DH\Auditor\Model\Entry;
 
 /**
  * Tells an action in one line of English: its date, its author, then its changes.
@@ -31,11 +32,15 @@ final readonly class PlainHistoryDescriber implements HistoryDescriberInterface
             $phrases[] = \sprintf('and %d more changes', \count($changes) - self::MAX_CHANGES);
         }
 
+        // an action written by a statement run outside of the ORM (direct_queries of the provider)
+        $isDirect = [] !== array_filter($item->entries, static fn (Entry $entry): bool => $entry->isDirect());
+
         return \sprintf(
-            '%s · %s · %s',
+            '%s · %s · %s%s',
             $item->createdAt->format('Y-m-d H:i:s T'),
             $this->author($item),
             [] === $phrases ? 'no change' : implode('; ', $phrases),
+            $isDirect && [] !== $phrases ? ' (SQL statement run outside of the ORM)' : '',
         );
     }
 

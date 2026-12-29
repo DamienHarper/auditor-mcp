@@ -7,6 +7,7 @@ namespace DH\Auditor\Mcp\Tests\Output;
 use DH\Auditor\History\HistoryGrouper;
 use DH\Auditor\Mcp\Output\PlainHistoryDescriber;
 use DH\Auditor\Mcp\Tests\Fixtures\Entries;
+use DH\Auditor\Model\Entry;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
 
@@ -54,5 +55,30 @@ final class PlainHistoryDescriberTest extends TestCase
 
         $byId = Entries::entry('remove', Entries::POST, '2', [], 'T10', '2026-12-01 10:00:00', ['id' => '7']);
         $this->assertSame('2026-12-01 10:00:00 UTC · user #7 · deleted Post#2', new PlainHistoryDescriber()->describe(new HistoryGrouper()->group([$byId])[0]));
+    }
+
+    public function testADirectQuery(): void
+    {
+        $direct = Entry::fromArray([
+            'id' => 1,
+            'schema_version' => 2,
+            'type' => 'update',
+            'object_id' => '1',
+            'transaction_id' => 'T9',
+            'diffs' => json_encode(['source' => ['id' => '1', 'class' => Entries::POST, 'label' => 'P', 'table' => 'post'], 'changes' => ['title' => ['old' => 'A', 'new' => 'B']], 'direct' => true], JSON_THROW_ON_ERROR),
+            'created_at' => new \DateTimeImmutable('2026-12-01 10:00:00', new \DateTimeZone('UTC')),
+            'entity' => Entries::POST,
+        ]);
+        $other = Entries::entry('update', Entries::POST, '2', ['title' => ['old' => 'C', 'new' => 'D']], 'T9', '2026-12-01 10:00:00');
+
+        $this->assertSame(
+            '2026-12-01 10:00:00 UTC · system · Post#2: title "C" → "D"; Post#1 «P»: title "A" → "B" (SQL statement run outside of the ORM)',
+            new PlainHistoryDescriber()->describe(new HistoryGrouper()->group([$direct, $other])[0]),
+            'The note follows the changes when one entry of the action is direct.',
+        );
+        $this->assertStringNotContainsString('outside of the ORM', new PlainHistoryDescriber()->describe(new HistoryGrouper()->group([$other])[0]));
+
+        $unchanged = Entry::fromArray(['id' => 2, 'schema_version' => 2, 'type' => 'update', 'object_id' => '1', 'transaction_id' => 'T10', 'diffs' => json_encode(['source' => ['id' => '1', 'class' => Entries::POST, 'label' => 'P', 'table' => 'post'], 'changes' => [], 'direct' => true], JSON_THROW_ON_ERROR), 'created_at' => new \DateTimeImmutable('2026-12-01 10:00:00', new \DateTimeZone('UTC')), 'entity' => Entries::POST]);
+        $this->assertSame('2026-12-01 10:00:00 UTC · system · no change', new PlainHistoryDescriber()->describe(new HistoryGrouper()->group([$unchanged])[0]), 'No note without a phrase, as in the bundle.');
     }
 }

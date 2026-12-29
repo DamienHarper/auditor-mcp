@@ -99,12 +99,15 @@ final class EntryRedactorTest extends TestCase
                 'changes' => ['settings' => ['theme' => ['old' => 'light', 'new' => 'dark']]],
                 'deep_diffs' => ['settings'],
                 'snapshot' => true,
+                'direct' => true,
             ], JSON_THROW_ON_ERROR),
             'entity' => Entries::POST,
         ]);
 
         $redacted = $redactor->redact($snapshot);
         $this->assertTrue($redacted->isSnapshot());
+        $this->assertTrue($redacted->isDirect());
+        $this->assertFalse($redactor->redact(Entries::blog()[3])->isDirect());
         $this->assertTrue($redacted->isDeepDiff('settings'));
         $this->assertSame($snapshot->getDiffs(), $redacted->getDiffs());
 

@@ -70,7 +70,7 @@ and a **structured content**:
 
 | Key | Holds |
 |---|---|
-| `entries` | The entries: `id`, `entity`, `object_id`, `type`, `created_at`, `transaction_id`, `user`, `origin`, and `changes` or `association` |
+| `entries` | The entries: `id`, `entity`, `object_id`, `label`, `type`, `created_at`, `transaction_id`, `user`, `origin`, and `changes` or `association`; `root_path` and `extra_data` when set; `snapshot` and `direct` when true |
 | `has_more`, `next_cursor` | Whether older entries remain, and the cursor to pass as `cursor` to read them |
 | `deleted` | On the first page of `get_entity_history`: whether the object is deleted now |
 
@@ -83,6 +83,12 @@ and a **structured content**:
   `bob via the agent support`: `user` is the person the agent acted for, `user.via` holds the agent (`label`), and the
   tool, the call and the run (`data`). `origins: ["agent"]` finds the changes of all the agents: there is no filter by
   name of agent.
+- An entry written by an `UPDATE`, `DELETE` or `INSERT` statement run outside of the ORM (a DQL, DBAL or SQL
+  statement audited by the
+  [`direct_queries`](https://damienharper.github.io/auditor-docs/auditor-doctrine-provider/providers/doctrine/direct-queries)
+  option of the provider) has `"direct": true`, and the text of its action ends with
+  `(SQL statement run outside of the ORM)` (in plain English; the translated note with auditor-bundle). There is no
+  filter on it, and `diff_between`, which sums up fields, does not tell which changes were direct.
 - A [revert](https://damienharper.github.io/auditor-docs/auditor/concepts/revert) is told as
   `bob reverting the transaction 01J…`, after the agent that asked for it when there is one; `user.via.data` holds every
   transaction reverted. The server has no tool to revert an action: it only reads.
