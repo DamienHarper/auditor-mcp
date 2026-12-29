@@ -83,6 +83,9 @@ and a **structured content**:
   `bob via the agent support`: `user` is the person the agent acted for, `user.via` holds the agent (`label`), and the
   tool, the call and the run (`data`). `origins: ["agent"]` finds the changes of all the agents: there is no filter by
   name of agent.
+- A [revert](https://damienharper.github.io/auditor-docs/auditor/concepts/revert) is told as
+  `bob reverting the transaction 01J…`, after the agent that asked for it when there is one; `user.via.data` holds every
+  transaction reverted. The server has no tool to revert an action: it only reads.
 - The user is shown by name unless `exposeUsername` is off (`user #42`); the IP and the extra data only with
   `exposeIp` and `exposeExtraData`.
 
