@@ -81,7 +81,8 @@ and a **structured content**:
 - A change made by an AI agent of the application (see
   [AI agents](https://damienharper.github.io/auditor-docs/auditor/configuration/blame-context#-ai-agents)) is told as
   `bob via the agent support`: `user` is the person the agent acted for, `user.via` holds the agent (`label`), and the
-  tool, the call and the run (`data`).
+  tool, the call and the run (`data`). `origins: ["agent"]` finds the changes of all the agents: there is no filter by
+  name of agent.
 - The user is shown by name unless `exposeUsername` is off (`user #42`); the IP and the extra data only with
   `exposeIp` and `exposeExtraData`.
 
