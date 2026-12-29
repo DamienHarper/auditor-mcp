@@ -970,8 +970,8 @@ final readonly class AuditTools
 
         try {
             return new \DateTimeImmutable($date);
-        } catch (\Exception) {
-            throw new ToolCallException(\sprintf('"%s" is not a valid date for "%s": use ISO 8601 (2026-12-01T10:00:00Z).', $date, $name));
+        } catch (\Exception $e) {
+            throw new ToolCallException(\sprintf('"%s" is not a valid date for "%s": use ISO 8601 (2026-12-01T10:00:00Z).', $date, $name), previous: $e);
         }
     }
 
