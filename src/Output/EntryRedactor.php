@@ -88,6 +88,10 @@ final readonly class EntryRedactor
             $envelope['snapshot'] = true;
         }
 
+        if ($entry->isDirect()) {
+            $envelope['direct'] = true;
+        }
+
         return $envelope;
     }
 

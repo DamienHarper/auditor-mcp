@@ -62,7 +62,7 @@ final class EntryNormalizerTest extends TestCase
             'schema_version' => 2,
             'type' => 'insert',
             'object_id' => '5',
-            'diffs' => json_encode(['source' => ['id' => '5', 'class' => Entries::POST, 'label' => 'P', 'table' => 'post'], 'changes' => ['settings' => ['theme' => ['new' => 'dark']], 'title' => ['old' => null, 'new' => 'P']], 'deep_diffs' => ['settings'], 'snapshot' => true], JSON_THROW_ON_ERROR),
+            'diffs' => json_encode(['source' => ['id' => '5', 'class' => Entries::POST, 'label' => 'P', 'table' => 'post'], 'changes' => ['settings' => ['theme' => ['new' => 'dark']], 'title' => ['old' => null, 'new' => 'P']], 'deep_diffs' => ['settings'], 'snapshot' => true, 'direct' => true], JSON_THROW_ON_ERROR),
             'entity' => Entries::POST,
             'root_path' => 'post',
         ]);
@@ -73,6 +73,7 @@ final class EntryNormalizerTest extends TestCase
         $this->assertSame('system', $data['origin']);
         $this->assertNull($data['created_at']);
         $this->assertTrue($data['snapshot']);
+        $this->assertTrue($data['direct']);
         $this->assertSame('post', $data['root_path']);
         $this->assertSame(['settings' => ['deep_diff' => ['theme' => ['new' => 'dark']]], 'title' => ['old' => null, 'new' => 'P']], $data['changes']);
     }

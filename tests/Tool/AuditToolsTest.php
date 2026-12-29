@@ -16,6 +16,7 @@ use DH\Auditor\Mcp\Tests\Fixtures\InMemoryReader;
 use DH\Auditor\Mcp\Tests\Fixtures\Model\Animal;
 use DH\Auditor\Mcp\Tests\Fixtures\Model\Dog;
 use DH\Auditor\Mcp\Tool\AuditTools;
+use DH\Auditor\Model\Entry;
 use DH\Auditor\Reader\AuditReaderInterface;
 use DH\Auditor\Reader\EntryCriteria;
 use DH\Auditor\Reader\EntryPage;
@@ -61,6 +62,24 @@ final class AuditToolsTest extends TestCase
 
         $period = $this->data($this->tools()->getEntityHistory('post', '1', since: '2026-12-02', until: '2026-12-03T00:00:00Z'));
         $this->assertSame(['T2'], array_column($period['entries'], 'transaction_id'));
+    }
+
+    public function testADirectEntryIsToldApart(): void
+    {
+        $direct = Entry::fromArray([
+            'id' => 100,
+            'schema_version' => 2,
+            'type' => 'update',
+            'object_id' => '1',
+            'transaction_id' => 'T9',
+            'diffs' => json_encode(['source' => ['id' => '1', 'class' => Entries::POST, 'label' => 'P', 'table' => 'post'], 'changes' => ['title' => ['old' => 'A', 'new' => 'B']], 'direct' => true], JSON_THROW_ON_ERROR),
+            'created_at' => new \DateTimeImmutable('2026-12-10 10:00:00', new \DateTimeZone('UTC')),
+            'entity' => Entries::POST,
+        ]);
+        $result = new AuditTools(new InMemoryReader([...Entries::blog(), $direct]))->getEntityHistory('Post', '1', limit: 1);
+
+        $this->assertSame([true], array_column($this->data($result)['entries'], 'direct'), 'The flag survives the redaction.');
+        $this->assertStringContainsString('title "A" → "B" (SQL statement run outside of the ORM)', $this->text($result));
     }
 
     public function testPagination(): void

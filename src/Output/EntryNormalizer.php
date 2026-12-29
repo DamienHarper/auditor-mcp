@@ -38,6 +38,11 @@ final readonly class EntryNormalizer
             $data['snapshot'] = true;
         }
 
+        // written by an UPDATE, DELETE or INSERT statement run outside of the ORM (direct_queries of the provider)
+        if ($entry->isDirect()) {
+            $data['direct'] = true;
+        }
+
         if (null !== $entry->rootPath) {
             $data['root_path'] = $entry->rootPath;
         }
