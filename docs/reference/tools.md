@@ -43,7 +43,7 @@ The history, search and count tools share their filters. All the filters given m
 | `fields` | that changed one of these fields |
 | `userIds` | made by these users (the `user.id` of the entries) |
 | `since`, `until` | made in the period (ISO 8601, `since` included, `until` excluded) |
-| `origins` | made from `http` (a web request), `console` (a command), `messenger` (a worker) or `system` |
+| `origins` | made from `http` (a web request), `console` (a command), `messenger` (a worker), `agent` (an AI agent of the application) or `system` |
 | `anonymous` | made without user |
 | `impersonated`, `impersonatorId` | made while a user impersonated another one (switch user), or while this one did |
 | `values` | that changed fields from or to values: `[{"field": "status", "value": "cancelled"}, {"field": "total", "value": 0, "side": "old"}]` |
@@ -78,6 +78,11 @@ and a **structured content**:
   action is never split between two pages, so a page may hold a few more entries.
 - The text comes from a `HistoryDescriberInterface`: plain English by default, the translated phrases of the viewer
   with auditor-bundle and auditor-laravel. It receives the entries already redacted.
+- A change made by an AI agent of the application (see
+  [AI agents](https://damienharper.github.io/auditor-docs/auditor/configuration/blame-context#-ai-agents)) is told as
+  `bob via the agent support`: `user` is the person the agent acted for, `user.via` holds the agent (`label`), and the
+  tool, the call and the run (`data`). `origins: ["agent"]` finds the changes of all the agents: there is no filter by
+  name of agent.
 - The user is shown by name unless `exposeUsername` is off (`user #42`); the IP and the extra data only with
   `exposeIp` and `exposeExtraData`.
 

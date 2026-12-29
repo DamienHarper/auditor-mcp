@@ -30,7 +30,7 @@ final readonly class EntryNormalizer
             'created_at' => $entry->createdAt?->format(\DateTimeInterface::ATOM),
             'transaction_id' => $entry->transactionId,
             'user' => $this->user($entry),
-            // http (web request), console (command), messenger (worker) or system
+            // http (web request), console (command), messenger (worker), agent (AI agent) or system
             'origin' => BlameOrigin::fromEntry($entry)->value,
         ];
 

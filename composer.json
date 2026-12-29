@@ -26,7 +26,7 @@
   ],
   "require": {
     "php": ">=8.4",
-    "damienharper/auditor": "^5.3",
+    "damienharper/auditor": "^5.4@dev",
     "mcp/sdk": "^0.10"
   },
   "require-dev": {
@@ -35,8 +35,8 @@
     "symfony/var-dumper": "^8.1"
   },
   "conflict": {
-    "damienharper/auditor-doctrine-provider": "<2.2",
-    "damienharper/auditor-eloquent-provider": "<1.2"
+    "damienharper/auditor-doctrine-provider": "<2.4",
+    "damienharper/auditor-eloquent-provider": "<1.4"
   },
   "suggest": {
     "damienharper/auditor-bundle": "Exposes the server in a Symfony application (audit:mcp command and HTTP endpoint).",

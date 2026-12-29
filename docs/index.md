@@ -26,8 +26,8 @@ such as:
 
 - **Read-only**: the [tools](reference/tools.md) only read the audit log. There is no write tool.
 - **Any provider**: it reads through the core read contract (`DH\Auditor\Reader\AuditReaderInterface`), implemented
-  by the readers of [auditor-doctrine-provider](https://damienharper.github.io/auditor-docs/auditor-doctrine-provider) (>= 2.2) and
-  [auditor-eloquent-provider](https://damienharper.github.io/auditor-docs/auditor-eloquent-provider) (>= 1.2).
+  by the readers of [auditor-doctrine-provider](https://damienharper.github.io/auditor-docs/auditor-doctrine-provider) (>= 2.4) and
+  [auditor-eloquent-provider](https://damienharper.github.io/auditor-docs/auditor-eloquent-provider) (>= 1.4).
 - **Private by default**: IP addresses and extra data are left out, fields can be redacted, long values are truncated,
   pages are bounded, and the access rules of the reader apply (see [Access control and privacy](guides/security.md)).
 - **Readable answers**: every result holds one phrase per action and the structured entries, paged by cursor.
@@ -49,7 +49,7 @@ The integrations translate the phrases with the viewer's translations and authen
 
 | Version | Status                | Requirements                                  |
 |:--------|:----------------------|:----------------------------------------------|
-| 1.x     | Active development 🚀 | PHP >= 8.4, auditor >= 5.3, `mcp/sdk` 0.10    |
+| 1.x     | Active development 🚀 | PHP >= 8.4, auditor >= 5.4, `mcp/sdk` 0.10    |
 
 > [!NOTE]
 > The MCP PHP SDK is still experimental (0.x): this package follows its minor versions.

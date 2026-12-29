@@ -44,7 +44,7 @@ The history and search tools share their filters:
 |---|---|
 | `types`, `fields`, `userIds` | of these operations, that changed one of these fields, made by these users |
 | `since`, `until` | made in the period (ISO 8601, `until` excluded) |
-| `origins` | made from `http` (a web request), `console` (a command), `messenger` (a worker) or `system` |
+| `origins` | made from `http` (a web request), `console` (a command), `messenger` (a worker), `agent` (an AI agent of the application) or `system` |
 | `anonymous` | made without user |
 | `impersonated`, `impersonatorId` | made while a user impersonated another one (this one) |
 | `values` | that changed fields from or to values: `[{"field": "status", "value": "cancelled"}, {"field": "total", "value": 0, "side": "old"}]`, all must match |
@@ -172,7 +172,7 @@ filters, access control and privacy, running the server yourself. The integratio
 ## Version Information
 | Version | Status                      | Requirements                                     |
 |:--------|:----------------------------|:-------------------------------------------------|
-| 1.x     | Active development :rocket: | PHP >= 8.4, auditor >= 5.3, mcp/sdk 0.10         |
+| 1.x     | Active development :rocket: | PHP >= 8.4, auditor >= 5.4, mcp/sdk 0.10         |
 
 Changelog is available in the [releases](https://github.com/DamienHarper/auditor-mcp/releases).
 
