@@ -44,7 +44,7 @@ final class InMemoryReader implements AuditReaderInterface, AuditStatisticsInter
 
     public function getReadableEntities(): array
     {
-        $entities = array_values(array_unique(array_filter(array_map(static fn (Entry $entry): ?string => $entry->entity, $this->entries))));
+        $entities = array_values(array_unique(array_filter(\array_map(static fn (Entry $entry): ?string => $entry->entity, $this->entries))));
         $entities = array_values(array_diff($entities, $this->denied));
         sort($entities);
 
@@ -110,7 +110,7 @@ final class InMemoryReader implements AuditReaderInterface, AuditStatisticsInter
 
         ksort($entities);
 
-        return new EntryCount(\count($matching), $this->actions($matching), array_map(fn (array $entries): array => ['entries' => \count($entries), 'actions' => $this->actions($entries)], $entities));
+        return new EntryCount(\count($matching), $this->actions($matching), \array_map(fn (array $entries): array => ['entries' => \count($entries), 'actions' => $this->actions($entries)], $entities));
     }
 
     public function countActionsByDay(EntryCriteria $criteria): array
@@ -122,7 +122,7 @@ final class InMemoryReader implements AuditReaderInterface, AuditStatisticsInter
 
         ksort($days);
 
-        return array_map(\count(...), $days);
+        return \array_map(\count(...), $days);
     }
 
     /**
@@ -145,7 +145,7 @@ final class InMemoryReader implements AuditReaderInterface, AuditStatisticsInter
      */
     private function actions(array $entries): int
     {
-        return \count(array_unique(array_map(static fn (Entry $entry): string => (string) $entry->transactionId, $entries)));
+        return \count(array_unique(\array_map(static fn (Entry $entry): string => (string) $entry->transactionId, $entries)));
     }
 
     private function matches(Entry $entry, EntryCriteria $criteria): bool
@@ -159,7 +159,7 @@ final class InMemoryReader implements AuditReaderInterface, AuditStatisticsInter
         return (null === $criteria->entities || \in_array($entry->entity, $criteria->entities, true))
             && (null === $criteria->objectId || $entry->objectId === $criteria->objectId)
             && ([] === $criteria->types || \in_array($entry->type, $criteria->types, true))
-            && ([] === $criteria->blameIds || \in_array((string) $entry->userId, array_map(strval(...), $criteria->blameIds), true))
+            && ([] === $criteria->blameIds || \in_array((string) $entry->userId, \array_map(\strval(...), $criteria->blameIds), true))
             && ([] === $criteria->changedFields || [] !== array_intersect(array_keys($diffs), $criteria->changedFields))
             && (null === $criteria->transactionId || $entry->transactionId === $criteria->transactionId)
             && (!$criteria->since instanceof \DateTimeImmutable || $entry->createdAt >= $criteria->since)
