@@ -21,7 +21,7 @@ final class PlainHistoryDescriberTest extends TestCase
     {
         $items = new HistoryGrouper()->group(array_reverse(Entries::blog()));
         $describer = new PlainHistoryDescriber();
-        $lines = array_map($describer->describe(...), $items);
+        $lines = \array_map($describer->describe(...), $items);
 
         $this->assertSame([
             '2026-12-05 08:00:00 UTC · alice · User#1: email "alice@example.com" → "alice@example.org"',

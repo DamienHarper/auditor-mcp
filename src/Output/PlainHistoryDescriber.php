@@ -27,7 +27,7 @@ final readonly class PlainHistoryDescriber implements HistoryDescriberInterface
     public function describe(HistoryItem $item): string
     {
         $changes = $item->getChanges();
-        $phrases = array_map($this->phrase(...), \array_slice($changes, 0, self::MAX_CHANGES));
+        $phrases = \array_map($this->phrase(...), \array_slice($changes, 0, self::MAX_CHANGES));
         if (\count($changes) > self::MAX_CHANGES) {
             $phrases[] = \sprintf('and %d more changes', \count($changes) - self::MAX_CHANGES);
         }

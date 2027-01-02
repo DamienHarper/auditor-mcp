@@ -55,7 +55,7 @@ final readonly class EntryRedactor
         }
 
         if (\is_array($value)) {
-            return array_map($this->truncate(...), $value);
+            return \array_map($this->truncate(...), $value);
         }
 
         return $value;
@@ -79,7 +79,7 @@ final readonly class EntryRedactor
         }
 
         $envelope = ['source' => $this->truncate($entry->getDiffSource()), 'changes' => $this->changes($entry, $diffs)];
-        $deep = array_values(array_filter(array_map(strval(...), array_keys($diffs)), $entry->isDeepDiff(...)));
+        $deep = array_values(array_filter(\array_map(\strval(...), array_keys($diffs)), $entry->isDeepDiff(...)));
         if ([] !== $deep) {
             $envelope['deep_diffs'] = $deep;
         }
@@ -110,7 +110,7 @@ final readonly class EntryRedactor
             }
 
             $changes[$field] = \is_array($change) && !$entry->isDeepDiff((string) $field)
-                ? array_map(static fn (mixed $value): ?string => null === $value ? null : Options::REDACTED, $change)
+                ? \array_map(static fn (mixed $value): ?string => null === $value ? null : Options::REDACTED, $change)
                 : Options::REDACTED;
         }
 

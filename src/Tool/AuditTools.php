@@ -134,10 +134,10 @@ final readonly class AuditTools
     #[McpTool(name: 'list_audited_entities', title: 'List audited entities', annotations: new ToolAnnotations(title: 'List audited entities', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false))]
     public function listAuditedEntities(): CallToolResult
     {
-        $entities = array_map(static fn (string $entity): array => ['name' => $entity, 'short_name' => self::shortName($entity)], $this->reader->getReadableEntities());
+        $entities = \array_map(static fn (string $entity): array => ['name' => $entity, 'short_name' => self::shortName($entity)], $this->reader->getReadableEntities());
         $text = [] === $entities
             ? 'No audited entity can be read.'
-            : \count($entities)." audited entities can be read:\n".implode("\n", array_map(static fn (array $entity): string => '- '.$entity['name'], $entities));
+            : \count($entities)." audited entities can be read:\n".implode("\n", \array_map(static fn (array $entity): string => '- '.$entity['name'], $entities));
 
         return $this->result($text, ['entities' => $entities]);
     }
@@ -644,7 +644,7 @@ final readonly class AuditTools
         });
         \assert($page instanceof EntryPage);
 
-        $entries = array_map($this->redactor->redact(...), $page->entries);
+        $entries = \array_map($this->redactor->redact(...), $page->entries);
         $items = new HistoryGrouper()->group($entries);
 
         $lines = [match (true) {
@@ -710,7 +710,7 @@ final readonly class AuditTools
      */
     private function entities(?array $entities): ?array
     {
-        return null === $entities || [] === $entities ? null : array_values(array_unique(array_map($this->resolveEntity(...), $this->strings($entities))));
+        return null === $entities || [] === $entities ? null : array_values(array_unique(\array_map($this->resolveEntity(...), $this->strings($entities))));
     }
 
     /**
@@ -843,7 +843,7 @@ final readonly class AuditTools
      */
     private function span(string $entity, string $id, string $transactionId): array
     {
-        $dates = array_filter(array_map(static fn (Entry $entry): ?\DateTimeImmutable => $entry->createdAt, $this->reader->find(new EntryCriteria(entities: [$entity], objectId: $id, transactionId: $transactionId), $this->options->maxLimit)->entries));
+        $dates = array_filter(\array_map(static fn (Entry $entry): ?\DateTimeImmutable => $entry->createdAt, $this->reader->find(new EntryCriteria(entities: [$entity], objectId: $id, transactionId: $transactionId), $this->options->maxLimit)->entries));
         if ([] === $dates) {
             throw new ToolCallException(\sprintf('"%s" is not an action of this object: use the transaction_id of one of its entries.', $transactionId));
         }
@@ -926,7 +926,7 @@ final readonly class AuditTools
      */
     private function counts(array $counts): string
     {
-        return implode(', ', array_map(static fn (string $kind, int $count): string => $kind.' '.$count, array_keys($counts), $counts));
+        return implode(', ', \array_map(static fn (string $kind, int $count): string => $kind.' '.$count, array_keys($counts), $counts));
     }
 
     /**
